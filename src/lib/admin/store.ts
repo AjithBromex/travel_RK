@@ -5,6 +5,7 @@ import {
   invalidateAdminToken,
   revokeUserAccess,
   unrevokeUserAccess,
+  cleanupRevokedAuthAndStaffServer,
 } from '@/lib/firebase/server-admin';
 import { deleteFirebaseAuthUser } from '@/lib/firebase/admin-sdk';
 import { FIREBASE_API_KEY, FIREBASE_PROJECT_ID } from '@/lib/firebase/env';
@@ -301,6 +302,10 @@ async function backgroundRevalidateRows(slug: string): Promise<void> {
 }
 
 export async function listRows(slug: string, bypassCache = false): Promise<Record<string, unknown>[]> {
+  if (slug === 'users') {
+    cleanupRevokedAuthAndStaffServer(false).catch(() => {});
+  }
+
   const cached = rowsCache.get(slug);
   const now = Date.now();
 
@@ -847,7 +852,7 @@ export async function deleteRow(
       rowsCache.delete('trips');
       rowsCache.delete('cashbook');
     }
-    return res.ok;
+    return res.ok || res.status === 404;
   } catch {
     return false;
   }

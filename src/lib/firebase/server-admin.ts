@@ -3,7 +3,11 @@
 // (Bypasses client-side permission denial and ensures reliable 100% database deletion/restoration)
 
 import type { BackupRecord, BackupPayload } from '@/types'
-import { deleteFirebaseAuthUser, updateFirebaseAuthPassword } from './admin-sdk'
+import {
+  deleteFirebaseAuthUser,
+  updateFirebaseAuthPassword,
+  cleanupRevokedAuthUsersBatch,
+} from './admin-sdk'
 import { FIREBASE_API_KEY, FIREBASE_PROJECT_ID } from './env'
 
 const PROJECT_ID = FIREBASE_PROJECT_ID
@@ -1091,6 +1095,103 @@ export async function listAdminAuditLogs(limitCount = 200, actionFilter?: string
   } catch (err) {
     console.warn('[ServerAdmin] listAdminAuditLogs error:', err)
     return []
+  }
+}
+
+let lastRevokedCleanupAt = 0
+
+/**
+ * Automatically removes any stale Firestore (`users`, `staff`) and Firebase Authentication
+ * records for previously revoked/deleted users while strictly preserving active users and admin@gmail.com.
+ */
+export async function cleanupRevokedAuthAndStaffServer(force = false): Promise<void> {
+  const now = Date.now()
+  if (!force && now - lastRevokedCleanupAt < 20_000) return
+  lastRevokedCleanupAt = now
+
+  try {
+    const builtInAdminEmail = (process.env.ADMIN_USER || 'admin@gmail.com').trim().toLowerCase()
+    const [usersRes, staffRes, revokedRes] = await Promise.all([
+      firestoreRest('users?pageSize=300', 'GET'),
+      firestoreRest('staff?pageSize=300', 'GET'),
+      firestoreRest('settings/revoked_users', 'GET'),
+    ])
+
+    const activeUids: string[] = []
+    const activeEmails: string[] = []
+    const revokedUids = new Set<string>(
+      revokedRes.status === 200 ? extractStringArray(revokedRes.data?.fields?.uids) : []
+    )
+    const revokedEmails = new Set<string>(
+      revokedRes.status === 200 ? extractStringArray(revokedRes.data?.fields?.emails) : []
+    )
+
+    // 1. Inspect users collection: collect active users & queue soft-deleted users for removal
+    if (usersRes.status === 200 && Array.isArray(usersRes.data?.documents)) {
+      for (const doc of usersRes.data.documents) {
+        const d = decodeRestDocument(doc)
+        const uid = String(d.id || '').trim()
+        const email = String(d.email || '').trim().toLowerCase()
+        const authEmail = String(d.authEmail || '').trim().toLowerCase()
+        const isDeletedOrRevoked =
+          d.isDeleted === true ||
+          d.isActive === false ||
+          revokedUids.has(uid) ||
+          revokedUids.has(uid.toLowerCase())
+
+        if (email === builtInAdminEmail) {
+          if (uid) activeUids.push(uid)
+          activeEmails.push(builtInAdminEmail)
+          continue
+        }
+
+        if (!isDeletedOrRevoked) {
+          if (uid) activeUids.push(uid)
+          if (email) activeEmails.push(email)
+          if (authEmail) activeEmails.push(authEmail)
+        } else if (uid) {
+          revokedUids.add(uid)
+          if (email) revokedEmails.add(email)
+          await firestoreRest(`users/${encodeURIComponent(uid)}`, 'DELETE').catch(() => {})
+        }
+      }
+    }
+
+    const activeUidSet = new Set(activeUids)
+    const activeEmailSet = new Set(activeEmails)
+
+    // 2. Clean any orphaned/revoked documents from staff collection
+    if (staffRes.status === 200 && Array.isArray(staffRes.data?.documents)) {
+      for (const doc of staffRes.data.documents) {
+        const d = decodeRestDocument(doc)
+        const uid = String(d.id || '').trim()
+        const email = String(d.email || '').trim().toLowerCase()
+        if (!uid || email === builtInAdminEmail) continue
+
+        const isRevoked =
+          d.isDeleted === true ||
+          d.isActive === false ||
+          (!activeUidSet.has(uid) &&
+            (revokedUids.has(uid) ||
+              revokedUids.has(uid.toLowerCase()) ||
+              (Boolean(email) && !activeEmailSet.has(email) && revokedEmails.has(email))))
+
+        if (isRevoked) {
+          await firestoreRest(`staff/${encodeURIComponent(uid)}`, 'DELETE').catch(() => {})
+        }
+      }
+    }
+
+    // 3. Clean Firebase Authentication accounts when Admin SDK credentials exist
+    await cleanupRevokedAuthUsersBatch({
+      revokedUids: Array.from(revokedUids),
+      revokedEmails: Array.from(revokedEmails),
+      activeUids,
+      activeEmails,
+      protectedEmail: builtInAdminEmail,
+    }).catch(() => {})
+  } catch (err) {
+    console.warn('[ServerAdmin] cleanupRevokedAuthAndStaffServer notice:', err)
   }
 }
 

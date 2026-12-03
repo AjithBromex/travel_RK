@@ -1968,6 +1968,47 @@ test('User Deletion Cleanup: deletes both users and staff docs while keeping rev
   );
 });
 
+test('Firebase Auth Revoked Cleanup: cleans revoked aliases while protecting active users and admin', () => {
+  function selectAuthUidsToDelete({ authUsers, revokedUids, revokedEmails, activeUids, activeEmails }) {
+    const matchesAlias = (a, t) => {
+      const [al, ad] = a.toLowerCase().split('@');
+      const [tl, td] = t.toLowerCase().split('@');
+      return ad === td && al.split('+')[0] === tl.split('+')[0];
+    };
+    const activeUidSet = new Set(activeUids);
+    const activeEmailSet = new Set(activeEmails.map((e) => e.toLowerCase()));
+    const revokedUidSet = new Set(revokedUids);
+    const out = [];
+    for (const u of authUsers) {
+      const email = u.email.toLowerCase();
+      if (activeUidSet.has(u.uid) || email === 'admin@gmail.com') continue;
+      const hitUid = revokedUidSet.has(u.uid);
+      const hitEmail =
+        !activeEmailSet.has(email) &&
+        revokedEmails.some((re) => !activeEmailSet.has(re.toLowerCase()) && matchesAlias(email, re));
+      if (hitUid || hitEmail) out.push(u.uid);
+    }
+    return out;
+  }
+
+  const toDelete = selectAuthUidsToDelete({
+    authUsers: [
+      { uid: 'admin_uid', email: 'admin@gmail.com' },
+      { uid: 'kuttan_old', email: 'kuttan@gmail.com' },
+      { uid: 'kuttan_alias', email: 'kuttan+abc12@gmail.com' },
+      { uid: 'liji_old', email: 'liji@gmail.com' },
+      { uid: 'liji_new', email: 'liji+pwd1@gmail.com' },
+    ],
+    revokedUids: ['kuttan_old', 'liji_old'],
+    revokedEmails: ['kuttan@gmail.com', 'liji@gmail.com'],
+    activeUids: ['liji_new'],
+    activeEmails: ['liji@gmail.com', 'liji+pwd1@gmail.com'],
+  });
+
+  // Deletes kuttan_old, kuttan_alias, and superseded liji_old — never touches admin_uid or active liji_new
+  assert.deepStrictEqual(toDelete, ['kuttan_old', 'kuttan_alias', 'liji_old']);
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

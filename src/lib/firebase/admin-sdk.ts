@@ -79,9 +79,21 @@ async function getAdminAuthInstance() {
  * can no longer sign in AND a new user can freshly register using that same email.
  * Uses lazy dynamic import so firebase-admin is never loaded unless service account credentials exist.
  */
+function matchesEmailOrAlias(authEmail: string, targetEmail: string): boolean {
+  const a = authEmail.trim().toLowerCase()
+  const t = targetEmail.trim().toLowerCase()
+  if (!a || !t || !a.includes('@') || !t.includes('@')) return false
+  if (a === t) return true
+  const [aLocal, aDom] = a.split('@')
+  const [tLocal, tDom] = t.split('@')
+  if (aDom !== tDom) return false
+  return aLocal.split('+')[0] === tLocal.split('+')[0]
+}
+
 export async function deleteFirebaseAuthUser(params: {
   uid?: string
   email?: string
+  excludeUids?: string[]
 }): Promise<{ deleted: boolean; uidsDeleted: string[]; configured: boolean; reason?: string }> {
   if (!hasFirebaseAdminSdkConfig()) {
     return {
@@ -103,13 +115,14 @@ export async function deleteFirebaseAuthUser(params: {
       }
     }
     const uidsToDelete = new Set<string>()
+    const excluded = new Set((params.excludeUids || []).map((u) => String(u).trim()).filter(Boolean))
     const uid = String(params.uid || '').trim()
     const email = String(params.email || '').trim().toLowerCase()
 
-    if (uid && !uid.startsWith('usr_')) {
+    if (uid && !uid.startsWith('usr_') && !excluded.has(uid)) {
       try {
         const rec = await adminAuth.getUser(uid)
-        if (rec?.uid) uidsToDelete.add(rec.uid)
+        if (rec?.uid && !excluded.has(rec.uid)) uidsToDelete.add(rec.uid)
       } catch (err: any) {
         if (err?.code !== 'auth/user-not-found') {
           console.warn(`[FirebaseAdminSDK] getUser(${uid}) notice:`, err?.message || err)
@@ -120,11 +133,33 @@ export async function deleteFirebaseAuthUser(params: {
     if (email) {
       try {
         const rec = await adminAuth.getUserByEmail(email)
-        if (rec?.uid) uidsToDelete.add(rec.uid)
+        if (rec?.uid && !excluded.has(rec.uid)) uidsToDelete.add(rec.uid)
       } catch (err: any) {
         if (err?.code !== 'auth/user-not-found') {
           console.warn(`[FirebaseAdminSDK] getUserByEmail(${email}) notice:`, err?.message || err)
         }
+      }
+
+      // Also scan for alias auth accounts sharing the same base email (e.g. name+suffix@gmail.com)
+      try {
+        let nextPageToken: string | undefined
+        do {
+          const listRes = await adminAuth.listUsers(1000, nextPageToken)
+          for (const u of listRes.users) {
+            const uEmail = String(u.email || '').trim().toLowerCase()
+            if (
+              u.uid &&
+              !excluded.has(u.uid) &&
+              uEmail !== 'admin@gmail.com' &&
+              matchesEmailOrAlias(uEmail, email)
+            ) {
+              uidsToDelete.add(u.uid)
+            }
+          }
+          nextPageToken = listRes.pageToken
+        } while (nextPageToken)
+      } catch (err: any) {
+        console.warn('[FirebaseAdminSDK] listUsers alias scan notice:', err?.message || err)
       }
     }
 
@@ -151,6 +186,76 @@ export async function deleteFirebaseAuthUser(params: {
       configured: true,
       reason: err?.message || 'Firebase Admin Auth deletion failed.',
     }
+  }
+}
+
+/**
+ * Bulk-deletes Firebase Auth accounts belonging to previously revoked UIDs or emails
+ * while strictly protecting any currently active UIDs, active emails, and admin@gmail.com.
+ */
+export async function cleanupRevokedAuthUsersBatch(params: {
+  revokedUids: string[]
+  revokedEmails: string[]
+  activeUids: string[]
+  activeEmails: string[]
+  protectedEmail?: string
+}): Promise<{ configured: boolean; uidsDeleted: string[] }> {
+  if (!hasFirebaseAdminSdkConfig()) {
+    return { configured: false, uidsDeleted: [] }
+  }
+
+  try {
+    const adminAuth = await getAdminAuthInstance()
+    if (!adminAuth) return { configured: false, uidsDeleted: [] }
+
+    const activeUidSet = new Set(params.activeUids.map((u) => u.trim()).filter(Boolean))
+    const activeEmailSet = new Set(params.activeEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
+    const revokedUidSet = new Set(params.revokedUids.map((u) => u.trim()).filter(Boolean))
+    const revokedEmailList = params.revokedEmails
+      .map((e) => e.trim().toLowerCase())
+      .filter((e) => e && e !== 'admin@gmail.com' && e !== (params.protectedEmail || '').toLowerCase())
+
+    const toDelete = new Set<string>()
+    let nextPageToken: string | undefined
+    do {
+      const listRes = await adminAuth.listUsers(1000, nextPageToken)
+      for (const u of listRes.users) {
+        const uid = String(u.uid || '').trim()
+        const email = String(u.email || '').trim().toLowerCase()
+        if (!uid || activeUidSet.has(uid)) continue
+        if (email === 'admin@gmail.com' || (params.protectedEmail && email === params.protectedEmail.toLowerCase())) {
+          continue
+        }
+
+        const isRevokedUid = revokedUidSet.has(uid) || revokedUidSet.has(uid.toLowerCase())
+        const matchesRevokedEmail =
+          Boolean(email) &&
+          !activeEmailSet.has(email) &&
+          revokedEmailList.some(
+            (re) => !activeEmailSet.has(re) && matchesEmailOrAlias(email, re)
+          )
+
+        if (isRevokedUid || matchesRevokedEmail) {
+          toDelete.add(uid)
+        }
+      }
+      nextPageToken = listRes.pageToken
+    } while (nextPageToken)
+
+    const deletedList: string[] = []
+    for (const uid of toDelete) {
+      try {
+        await adminAuth.deleteUser(uid)
+        deletedList.push(uid)
+      } catch (err: any) {
+        console.warn(`[FirebaseAdminSDK] cleanup deleteUser(${uid}) error:`, err?.message || err)
+      }
+    }
+
+    return { configured: true, uidsDeleted: deletedList }
+  } catch (err: any) {
+    console.warn('[FirebaseAdminSDK] cleanupRevokedAuthUsersBatch warning:', err?.message || err)
+    return { configured: true, uidsDeleted: [] }
   }
 }
 
