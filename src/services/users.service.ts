@@ -208,22 +208,20 @@ export async function checkUserAccountAccess(
   const isBuiltInAdmin = cleanEmail === 'admin@gmail.com'
 
   try {
-    // 1. Check revoked_users registry in settings
+    // 1. Check revoked_users.uids for this exact UID
+    let revokedEmails: string[] = []
     try {
       const revokedSnap = await getDoc(doc(db, 'settings', 'revoked_users'))
       if (revokedSnap.exists()) {
         const revokedData = revokedSnap.data() || {}
-        const revokedEmails: string[] = Array.isArray(revokedData.emails)
+        revokedEmails = Array.isArray(revokedData.emails)
           ? revokedData.emails.map((e: unknown) => String(e).trim().toLowerCase())
           : []
         const revokedUids: string[] = Array.isArray(revokedData.uids)
           ? revokedData.uids.map((u: unknown) => String(u).trim().toLowerCase())
           : []
 
-        if (
-          (normalizedUid && revokedUids.includes(normalizedUid)) ||
-          (cleanEmail && revokedEmails.includes(cleanEmail))
-        ) {
+        if (normalizedUid && revokedUids.includes(normalizedUid)) {
           return {
             allowed: false,
             reason: 'This account has been deleted or disabled by the administrator.',
@@ -233,7 +231,7 @@ export async function checkUserAccountAccess(
       }
     } catch {}
 
-    // 2. Check if user is sitting in Trash
+    // 2. Check if this UID is sitting in Trash
     try {
       const [trashA, trashB] = await Promise.all([
         getDoc(doc(db, 'trash', `users_${uid}`)),
@@ -249,15 +247,10 @@ export async function checkUserAccountAccess(
       }
     } catch {}
 
-    // 3. Check user profile by UID and scan users collection for matching email
-    const [directSnap, allUsersSnap] = await Promise.all([
-      getDoc(doc(db, COLLECTION, uid)),
-      getDocs(collection(db, COLLECTION)),
-    ])
-
-    let directProfile: UserProfile | null = null
+    // 3. Check direct users/{uid} document first
+    const directSnap = await getDoc(doc(db, COLLECTION, uid))
     if (directSnap.exists()) {
-      directProfile = { uid: directSnap.id, ...(directSnap.data() as Omit<UserProfile, 'uid'>) } as UserProfile
+      const directProfile = { uid: directSnap.id, ...(directSnap.data() as Omit<UserProfile, 'uid'>) } as UserProfile
       if (directProfile.isDeleted || directProfile.isActive === false) {
         return {
           allowed: false,
@@ -265,9 +258,22 @@ export async function checkUserAccountAccess(
           profile: null,
         }
       }
+      return { allowed: true, profile: directProfile }
     }
 
+    // 4. No direct users/{uid} doc: check if email is in revoked_users.emails
+    if (cleanEmail && revokedEmails.includes(cleanEmail)) {
+      return {
+        allowed: false,
+        reason: 'This account has been deleted or disabled by the administrator.',
+        profile: null,
+      }
+    }
+
+    // 5. Scan users collection for matching email (e.g. admin pre-created usr_... doc)
+    const allUsersSnap = await getDocs(collection(db, COLLECTION))
     let matchingActiveDoc: UserProfile | null = null
+    let matchingDisabledDoc = false
     for (const d of allUsersSnap.docs) {
       const data = d.data() as Partial<UserProfile>
       const docEmail = String(data.email || '').trim().toLowerCase()
@@ -276,22 +282,13 @@ export async function checkUserAccountAccess(
         Boolean(cleanEmail) &&
         (docEmail === cleanEmail || (Boolean(docUserId) && `${docUserId}@gmail.com` === cleanEmail))
 
-      if (d.id === uid || matchesEmail) {
+      if (matchesEmail) {
         if (data.isDeleted || data.isActive === false) {
-          return {
-            allowed: false,
-            reason: 'This account has been deleted or blocked by the administrator.',
-            profile: null,
-          }
-        }
-        if (!matchingActiveDoc) {
+          matchingDisabledDoc = true
+        } else if (!matchingActiveDoc) {
           matchingActiveDoc = { uid: d.id, ...data } as UserProfile
         }
       }
-    }
-
-    if (directProfile) {
-      return { allowed: true, profile: directProfile }
     }
 
     if (matchingActiveDoc) {
@@ -305,6 +302,14 @@ export async function checkUserAccountAccess(
         isActive: true,
       })
       return { allowed: true, profile: linked }
+    }
+
+    if (matchingDisabledDoc) {
+      return {
+        allowed: false,
+        reason: 'This account has been deleted or blocked by the administrator.',
+        profile: null,
+      }
     }
 
     if (isBuiltInAdmin) {
@@ -379,10 +384,15 @@ export async function deleteUserProfile(uid: string, emailHint?: string): Promis
     }
 
     // Best-effort client write to settings/revoked_users (server DELETE /api/users/[id] also writes this)
-    const normalizedUid = uid.trim().toLowerCase()
+    const rawUid = uid.trim()
+    const normalizedUid = rawUid.toLowerCase()
     const revokeUpdate: Record<string, unknown> = { updatedAt: now }
     if (resolvedEmail) revokeUpdate.emails = arrayUnion(resolvedEmail)
-    if (normalizedUid) revokeUpdate.uids = arrayUnion(normalizedUid)
+    if (rawUid && normalizedUid && rawUid !== normalizedUid) {
+      revokeUpdate.uids = arrayUnion(rawUid, normalizedUid)
+    } else if (rawUid) {
+      revokeUpdate.uids = arrayUnion(rawUid)
+    }
     await setDoc(doc(db, 'settings', 'revoked_users'), revokeUpdate, { merge: true }).catch(() => {})
 
     await moveToTrash('users', uid, 'User profile deleted', undefined, resolvedEmail ? { id: uid, email: resolvedEmail } : undefined)

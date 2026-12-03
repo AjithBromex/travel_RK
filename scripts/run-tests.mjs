@@ -1677,18 +1677,29 @@ function evaluateUserLoginAccess({ uid, email, usersDocs, revokedEmails = [], re
   const normalizedUid = String(uid || '').trim().toLowerCase();
   const isBuiltInAdmin = cleanEmail === 'admin@gmail.com';
 
-  if (revokedUids.includes(normalizedUid) || (cleanEmail && revokedEmails.includes(cleanEmail))) {
-    return { allowed: false, reason: 'revoked' };
+  if (revokedUids.includes(normalizedUid) || revokedUids.includes(uid)) {
+    return { allowed: false, reason: 'revoked_uid' };
   }
   if (trashUserIds.includes(uid)) {
     return { allowed: false, reason: 'in_trash' };
   }
 
+  const directDoc = usersDocs.find((d) => d.id === uid);
+  if (directDoc) {
+    if (directDoc.isDeleted === true || directDoc.isActive === false) {
+      return { allowed: false, reason: 'deleted_or_blocked' };
+    }
+    return { allowed: true };
+  }
+
+  if (cleanEmail && revokedEmails.includes(cleanEmail)) {
+    return { allowed: false, reason: 'revoked_email' };
+  }
+
   let hasActive = false;
   for (const doc of usersDocs) {
     const docEmail = String(doc.email || '').trim().toLowerCase();
-    const matches = doc.id === uid || (cleanEmail && docEmail === cleanEmail);
-    if (matches) {
+    if (cleanEmail && docEmail === cleanEmail) {
       if (doc.isDeleted === true || doc.isActive === false) {
         return { allowed: false, reason: 'deleted_or_blocked' };
       }
@@ -1748,6 +1759,29 @@ test('Deleted User Guard: active or restored user is allowed to log in', () => {
     revokedEmails: ['liji@gmail.com'],
   });
   assert.strictEqual(res.allowed, true);
+});
+
+test('Deleted User Guard: new person can re-register deleted email with new UID while old UID stays blocked', () => {
+  const sharedState = {
+    usersDocs: [
+      { id: 'uid_liji_old', email: 'liji@gmail.com', isDeleted: true, isActive: false },
+      { id: 'uid_liji_new', email: 'liji@gmail.com', isDeleted: false, isActive: true },
+    ],
+    revokedUids: ['uid_liji_old'],
+    revokedEmails: [],
+  };
+  const oldUserCheck = evaluateUserLoginAccess({
+    uid: 'uid_liji_old',
+    email: 'liji@gmail.com',
+    ...sharedState,
+  });
+  const newUserCheck = evaluateUserLoginAccess({
+    uid: 'uid_liji_new',
+    email: 'liji@gmail.com',
+    ...sharedState,
+  });
+  assert.strictEqual(oldUserCheck.allowed, false);
+  assert.strictEqual(newUserCheck.allowed, true);
 });
 
 

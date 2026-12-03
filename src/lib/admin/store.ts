@@ -1,6 +1,7 @@
 // Real database store backed by Firestore Cloud Database.
 import { MODULES } from './modules';
 import { getAdminToken, revokeUserAccess, unrevokeUserAccess } from '@/lib/firebase/server-admin';
+import { deleteFirebaseAuthUser } from '@/lib/firebase/admin-sdk';
 
 const PROJECT_ID = process.env.FIREBASE_ADMIN_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3';
 const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -638,6 +639,9 @@ export async function deleteRow(
         .toLowerCase();
 
       await revokeUserAccess({ uid: id, email: targetEmail });
+      await deleteFirebaseAuthUser({ uid: id, email: targetEmail }).catch((err) => {
+        console.warn('[AdminStore] Firebase Auth deletion warning:', err);
+      });
 
       try {
         // Also deactivate corresponding staff record if present

@@ -20,8 +20,15 @@ service cloud.firestore {
       );
     }
 
-    function isRevokedEmail() {
+    function isRevokedUid() {
       return exists(/databases/$(database)/documents/settings/revoked_users) &&
+        'uids' in get(/databases/$(database)/documents/settings/revoked_users).data &&
+        request.auth.uid in get(/databases/$(database)/documents/settings/revoked_users).data.uids;
+    }
+
+    function isRevokedEmail() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        exists(/databases/$(database)/documents/settings/revoked_users) &&
         'emails' in get(/databases/$(database)/documents/settings/revoked_users).data &&
         request.auth.token.email != null &&
         request.auth.token.email.lower() in get(/databases/$(database)/documents/settings/revoked_users).data.emails;
@@ -39,6 +46,7 @@ service cloud.firestore {
     function isNotRevokedOrBlocked() {
       return isAdmin() || (
         isAuthenticated() &&
+        !isRevokedUid() &&
         !isRevokedEmail() &&
         !isOwnUserDisabled()
       );
@@ -50,6 +58,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() && (
         isAdmin() ||
         (request.auth.uid == userId &&
+         !isRevokedUid() &&
          !isRevokedEmail() &&
          (!('role' in request.resource.data) || request.resource.data.role.lower() != 'admin') &&
          (!('isDeleted' in request.resource.data) || request.resource.data.isDeleted != true) &&
@@ -58,6 +67,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() && (
         isAdmin() ||
         (request.auth.uid == userId &&
+         !isRevokedUid() &&
          !isRevokedEmail() &&
          !isOwnUserDisabled() &&
          (!('role' in request.resource.data) ||
@@ -79,6 +89,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() && (
         isAdmin() ||
         (request.auth.uid == staffId &&
+         !isRevokedUid() &&
          !isRevokedEmail() &&
          (!('role' in request.resource.data) || request.resource.data.role.lower() != 'admin') &&
          (!('isDeleted' in request.resource.data) || request.resource.data.isDeleted != true) &&
@@ -87,6 +98,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() && (
         isAdmin() ||
         (request.auth.uid == staffId &&
+         !isRevokedUid() &&
          !isRevokedEmail() &&
          !isOwnUserDisabled() &&
          (!('role' in request.resource.data) ||

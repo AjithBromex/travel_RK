@@ -4,7 +4,7 @@ import { verifyUserAccessServer } from "@/lib/firebase/server-admin";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { uid, email, idToken } = body;
+    const { uid, email, idToken, isRegistration } = body;
 
     // Validate that the session payload contains legitimate user identifier
     if (!uid && !email && !idToken) {
@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify user is active and has NOT been deleted, blocked, or revoked by admin
-    const access = await verifyUserAccessServer({ uid, email, idToken });
+    const access = await verifyUserAccessServer({ uid, email, idToken, isRegistration: Boolean(isRegistration) });
     if (!access.allowed) {
       const deniedRes = NextResponse.json(
         { error: access.reason || "This account has been deleted or disabled by the administrator." },

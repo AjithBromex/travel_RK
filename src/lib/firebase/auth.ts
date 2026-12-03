@@ -22,7 +22,9 @@ export function isAuthTransitionInProgress(): boolean {
   return activeAuthTransitions > 0
 }
 
-export async function setSessionCookie(): Promise<{ ok: boolean; error?: string }> {
+export async function setSessionCookie(options?: {
+  isRegistration?: boolean
+}): Promise<{ ok: boolean; error?: string }> {
   if (typeof document === 'undefined') return { ok: true }
 
   try {
@@ -35,6 +37,7 @@ export async function setSessionCookie(): Promise<{ ok: boolean; error?: string 
         uid: currentUser?.uid || '',
         email: currentUser?.email || '',
         idToken,
+        isRegistration: Boolean(options?.isRegistration),
       }),
       keepalive: true,
     })
@@ -180,13 +183,16 @@ export async function signUpUser(
     const normalizedEmail = email.trim().toLowerCase()
     const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password)
 
-    // Prevent deleted/revoked emails from re-registering unless restored/re-added by admin
-    const accessCheck = await checkUserAccountAccess(credential.user.uid, normalizedEmail)
-    if (!accessCheck.allowed && accessCheck.reason?.includes('deleted or disabled')) {
+    // Initialize session first with isRegistration=true so server clears any prior email-level
+    // revocation from a previously deleted user while keeping the old UID revoked.
+    const sessionRes = await setSessionCookie({ isRegistration: true })
+    if (!sessionRes.ok) {
       await deleteUser(credential.user).catch(() => {})
       await firebaseSignOut(auth).catch(() => {})
       await clearSessionCookie()
-      throw createDisabledAccountError(accessCheck.reason)
+      throw createDisabledAccountError(
+        sessionRes.error || 'This account has been deleted or disabled by the administrator.'
+      )
     }
 
     if (displayName) {
@@ -201,15 +207,6 @@ export async function signUpUser(
       role: role || 'staff',
       userId: cleanUserId,
     })
-
-    const sessionRes = await setSessionCookie()
-    if (!sessionRes.ok) {
-      await firebaseSignOut(auth).catch(() => {})
-      await clearSessionCookie()
-      throw createDisabledAccountError(
-        sessionRes.error || 'This account has been deleted or disabled by the administrator.'
-      )
-    }
 
     return { user: credential.user, profile }
   } finally {
