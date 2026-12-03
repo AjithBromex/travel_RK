@@ -2009,6 +2009,46 @@ test('Firebase Auth Revoked Cleanup: cleans revoked aliases while protecting act
   assert.deepStrictEqual(toDelete, ['kuttan_old', 'kuttan_alias', 'liji_old']);
 });
 
+test('Alias Re-registration: unrevokes both authEmail and displayEmail and persists profile for relogin', () => {
+  const revokedEmails = new Set(['lijin@gmail.com']);
+  const revokedUids = new Set(['lijin_old_uid']);
+  const usersDb = {};
+
+  function completeRegistration({ uid, authEmail, displayEmail, username }) {
+    revokedEmails.delete(authEmail.toLowerCase());
+    revokedEmails.delete(displayEmail.toLowerCase());
+    usersDb[uid] = {
+      id: uid,
+      email: displayEmail.toLowerCase(),
+      authEmail: authEmail.toLowerCase(),
+      userId: username.toUpperCase(),
+      isDeleted: false,
+      isActive: true,
+    };
+  }
+
+  completeRegistration({
+    uid: 'lijin_new_uid',
+    authEmail: 'lijin+alias1@gmail.com',
+    displayEmail: 'lijin@gmail.com',
+    username: 'LIJIN',
+  });
+
+  // Display email is no longer revoked, old UID remains revoked, and relogin succeeds
+  assert.strictEqual(revokedEmails.has('lijin@gmail.com'), false);
+  assert.strictEqual(revokedUids.has('lijin_old_uid'), true);
+  assert.strictEqual(
+    evaluateUserLoginAccess({
+      uid: 'lijin_new_uid',
+      email: 'lijin+alias1@gmail.com',
+      usersDocs: Object.values(usersDb),
+      revokedEmails: Array.from(revokedEmails),
+      revokedUids: Array.from(revokedUids),
+    }).allowed,
+    true
+  );
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

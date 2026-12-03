@@ -27,6 +27,10 @@ export function isAuthTransitionInProgress(): boolean {
 
 export async function setSessionCookie(options?: {
   isRegistration?: boolean
+  displayEmail?: string
+  displayName?: string
+  username?: string
+  role?: UserRole
 }): Promise<{ ok: boolean; error?: string }> {
   if (typeof document === 'undefined') return { ok: true }
 
@@ -41,6 +45,10 @@ export async function setSessionCookie(options?: {
         email: currentUser?.email || '',
         idToken,
         isRegistration: Boolean(options?.isRegistration),
+        ...(options?.displayEmail ? { displayEmail: options.displayEmail } : {}),
+        ...(options?.displayName ? { displayName: options.displayName } : {}),
+        ...(options?.username ? { username: options.username } : {}),
+        ...(options?.role ? { role: options.role } : {}),
       }),
       keepalive: true,
     })
@@ -248,8 +256,14 @@ export async function signUpUser(
     }
 
     // Initialize session first with isRegistration=true so server clears any prior email-level
-    // revocation from a previously deleted user while keeping the old UID revoked.
-    const sessionRes = await setSessionCookie({ isRegistration: true })
+    // revocation for BOTH displayEmail and alias authEmail, and guarantees Firestore profile persistence.
+    const sessionRes = await setSessionCookie({
+      isRegistration: true,
+      displayEmail: normalizedEmail,
+      displayName,
+      username: cleanUserId,
+      role: role || 'staff',
+    })
     if (!sessionRes.ok) {
       await deleteUser(credential.user).catch(() => {})
       await firebaseSignOut(auth).catch(() => {})

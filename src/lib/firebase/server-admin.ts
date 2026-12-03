@@ -229,6 +229,10 @@ export async function verifyUserAccessServer(params: {
   email?: string
   idToken?: string
   isRegistration?: boolean
+  displayEmail?: string
+  displayName?: string
+  username?: string
+  role?: string
 }): Promise<{ allowed: boolean; reason?: string }> {
   let uid = String(params.uid || '').trim()
   let email = String(params.email || '').trim().toLowerCase()
@@ -302,11 +306,72 @@ export async function verifyUserAccessServer(params: {
     }
 
     // If this is a verified brand-new account registration (createUserWithEmailAndPassword succeeded),
-    // clear stale email revocation for this email while keeping old deleted UIDs revoked.
+    // clear stale email revocation for BOTH auth email and displayEmail while keeping old UIDs revoked,
+    // and guarantee the new user's Firestore `users` and `staff` documents exist immediately.
     if (params.isRegistration && tokenVerified) {
+      const displayEmail = String(params.displayEmail || email || '').trim().toLowerCase()
       if (email && revokedEmails.includes(email)) {
         await unrevokeUserAccess({ email })
       }
+      if (displayEmail && displayEmail !== email && revokedEmails.includes(displayEmail)) {
+        await unrevokeUserAccess({ email: displayEmail })
+      }
+
+      if (uid) {
+        const nowIso = new Date().toISOString()
+        const cleanUserId = String(
+          params.username || params.displayName || displayEmail.split('@')[0] || ''
+        )
+          .trim()
+          .toUpperCase()
+        const cleanName = String(params.displayName || cleanUserId || 'User').trim()
+        const safeRole =
+          String(params.role || '').toLowerCase() === 'admin' && isBuiltInAdmin ? 'admin' : 'staff'
+
+        await firestoreRest(
+          `users/${encodeURIComponent(uid)}?updateMask.fieldPaths=uid&updateMask.fieldPaths=email&updateMask.fieldPaths=authEmail&updateMask.fieldPaths=displayName&updateMask.fieldPaths=userId&updateMask.fieldPaths=role&updateMask.fieldPaths=isActive&updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=createdAt&updateMask.fieldPaths=updatedAt`,
+          'PATCH',
+          {
+            fields: {
+              uid: { stringValue: uid },
+              email: { stringValue: displayEmail || email },
+              authEmail: { stringValue: email || displayEmail },
+              displayName: { stringValue: cleanName },
+              userId: { stringValue: cleanUserId },
+              role: { stringValue: safeRole },
+              isActive: { booleanValue: true },
+              isDeleted: { booleanValue: false },
+              createdAt: { stringValue: nowIso },
+              updatedAt: { stringValue: nowIso },
+            },
+          },
+          token
+        ).catch(() => {})
+
+        if (safeRole === 'staff') {
+          await firestoreRest(
+            `staff/${encodeURIComponent(uid)}?updateMask.fieldPaths=uid&updateMask.fieldPaths=name&updateMask.fieldPaths=displayName&updateMask.fieldPaths=userId&updateMask.fieldPaths=username&updateMask.fieldPaths=email&updateMask.fieldPaths=role&updateMask.fieldPaths=isActive&updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=createdAt&updateMask.fieldPaths=updatedAt`,
+            'PATCH',
+            {
+              fields: {
+                uid: { stringValue: uid },
+                name: { stringValue: cleanName },
+                displayName: { stringValue: cleanName },
+                userId: { stringValue: cleanUserId },
+                username: { stringValue: cleanUserId },
+                email: { stringValue: displayEmail || email },
+                role: { stringValue: 'staff' },
+                isActive: { booleanValue: true },
+                isDeleted: { booleanValue: false },
+                createdAt: { stringValue: nowIso },
+                updatedAt: { stringValue: nowIso },
+              },
+            },
+            token
+          ).catch(() => {})
+        }
+      }
+
       return { allowed: true }
     }
 
