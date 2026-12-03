@@ -29,7 +29,7 @@ import { getFriendlyAuthErrorMessage } from "@/lib/firebase/auth";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signIn, signUp, resetPassword, signOut, user } = useAuth();
+  const { signIn, signUp, signOut, user } = useAuth();
 
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -49,7 +49,6 @@ function LoginForm() {
   const [successMessage, setSuccessMessage] = useState("");
   const [isResetMode, setIsResetMode] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
-  const [resetEmail, setResetEmail] = useState("");
 
   const callbackUrl = searchParams.get("callbackUrl") || "/travel/trips";
   const resolvedDestination =
@@ -125,33 +124,6 @@ function LoginForm() {
     } catch (err: unknown) {
       console.error("Registration error:", err);
       setError(getFriendlyAuthErrorMessage(err));
-      setLoading(false);
-    }
-  };
-
-  const handlePasswordReset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanUsername = resetEmail.trim().replace(/@gmail\.com$/i, "").replace(/@.*$/, "").trim().toUpperCase();
-    if (!cleanUsername) {
-      setError("Please enter your username to reset your password.");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-    setSuccessMessage("");
-
-    try {
-      const email = `${cleanUsername.toLowerCase()}@gmail.com`;
-      await resetPassword(email);
-      setSuccessMessage(
-        "Password reset email sent! Check your inbox for instructions."
-      );
-      setIsResetMode(false);
-    } catch (err: unknown) {
-      console.error("Password reset error:", err);
-      setError(getFriendlyAuthErrorMessage(err));
-    } finally {
       setLoading(false);
     }
   };
@@ -330,7 +302,7 @@ function LoginForm() {
                 </h2>
                 <p className="text-[11px] xl:text-xs text-slate-500 mt-0.5 max-w-xs mx-auto leading-snug">
                   {isResetMode
-                    ? "Enter username to receive reset instructions"
+                    ? "How to update or reset your portal password"
                     : isRegisterMode
                     ? "Create a staff account for RK Travel Hub"
                     : "Enter your credentials to access the management portal"}
@@ -352,46 +324,37 @@ function LoginForm() {
                 </div>
               )}
 
-              {/* Reset Password Form */}
+              {/* Password Help / Reset Guidance (Staff usernames are not real email inboxes) */}
               {isResetMode ? (
-                <form onSubmit={handlePasswordReset} className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] xl:text-xs font-bold text-slate-700 mb-1">
-                      Username
-                    </label>
-                    <div className="relative group">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
-                      <input
-                        type="text"
-                        required
-                        placeholder="Enter username"
-                        value={resetEmail}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/@gmail\.com$/i, "").replace(/@.*$/, "").toUpperCase();
-                          setResetEmail(val);
-                        }}
-                        className="w-full h-10 pl-10 pr-24 bg-[#EEF4FB] hover:bg-[#E5EEF8] border border-slate-200/80 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 uppercase transition-all"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none select-none">
-                        @gmail.com
-                      </span>
+                <div className="space-y-3.5">
+                  <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200/80 space-y-2.5 text-xs text-slate-700 leading-relaxed">
+                    <div className="flex items-start gap-2">
+                      <KeyRound className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                      <p className="font-bold text-slate-900">
+                        Password Reset &amp; Change Instructions
+                      </p>
                     </div>
+                    <p className="text-[11px] sm:text-xs text-slate-600">
+                      Portal usernames (such as <span className="font-semibold text-slate-800">KUTTAN@gmail.com</span>) are internal login IDs, not real Gmail inboxes—reset emails cannot be sent to them.
+                    </p>
+                    <ul className="space-y-1.5 text-[11px] sm:text-xs text-slate-700 pl-1">
+                      <li className="flex items-start gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Know your current password?</strong> Sign in and go to{' '}
+                          <strong className="text-slate-900">Settings → Change Login Password</strong>.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Forgot your password?</strong> Ask your{' '}
+                          <strong className="text-slate-900">Administrator</strong> to open{' '}
+                          <strong className="text-slate-900">Admin → Users → Password</strong> and set a new password for your account directly.
+                        </span>
+                      </li>
+                    </ul>
                   </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full h-10 lg:h-10 xl:h-11 bg-[#1565D8] hover:bg-[#0D57C5] active:scale-[0.99] text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    {loading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <>
-                        <span>Send Reset Link</span>
-                        <KeyRound className="w-3.5 h-3.5" />
-                      </>
-                    )}
-                  </button>
 
                   <button
                     type="button"
@@ -399,12 +362,12 @@ function LoginForm() {
                       setIsResetMode(false);
                       setError("");
                     }}
-                    className="w-full text-center text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center justify-center gap-1.5 pt-0.5 cursor-pointer"
+                    className="w-full h-10 bg-[#1565D8] hover:bg-[#0D57C5] active:scale-[0.99] text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back to Sign In</span>
                   </button>
-                </form>
+                </div>
               ) : isRegisterMode ? (
                 /* Register Form */
                 <form onSubmit={handleRegister} className="space-y-2.5">
@@ -566,7 +529,6 @@ function LoginForm() {
                           setIsResetMode(true);
                           setError("");
                           setSuccessMessage("");
-                          setResetEmail(userId);
                         }}
                         className="text-[11px] xl:text-xs text-blue-600 hover:underline font-bold cursor-pointer"
                       >

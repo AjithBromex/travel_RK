@@ -36,6 +36,45 @@ export function hasFirebaseAdminSdkConfig(): boolean {
   return Boolean(parseServiceAccountFromEnv() || process.env.GOOGLE_APPLICATION_CREDENTIALS)
 }
 
+async function getAdminAuthInstance() {
+  if (!hasFirebaseAdminSdkConfig()) {
+    return null
+  }
+
+  const [{ getApps, initializeApp, cert, applicationDefault }, { getAuth }] = await Promise.all([
+    import('firebase-admin/app'),
+    import('firebase-admin/auth'),
+  ])
+
+  let app = getApps().find((a) => a.name === 'rk-admin-sdk')
+  if (!app) {
+    const sa = parseServiceAccountFromEnv()
+    if (sa) {
+      app = initializeApp(
+        {
+          credential: cert(sa as any),
+          projectId: sa.project_id || sa.projectId || PROJECT_ID,
+        },
+        'rk-admin-sdk'
+      )
+    } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+      app = initializeApp(
+        {
+          credential: applicationDefault(),
+          projectId: PROJECT_ID,
+        },
+        'rk-admin-sdk'
+      )
+    }
+  }
+
+  if (!app) {
+    return null
+  }
+
+  return getAuth(app)
+}
+
 /**
  * Deletes a user account from Firebase Authentication so the deleted email/password
  * can no longer sign in AND a new user can freshly register using that same email.
@@ -55,34 +94,8 @@ export async function deleteFirebaseAuthUser(params: {
   }
 
   try {
-    const [{ getApps, initializeApp, cert, applicationDefault }, { getAuth }] = await Promise.all([
-      import('firebase-admin/app'),
-      import('firebase-admin/auth'),
-    ])
-
-    let app = getApps().find((a) => a.name === 'rk-admin-sdk')
-    if (!app) {
-      const sa = parseServiceAccountFromEnv()
-      if (sa) {
-        app = initializeApp(
-          {
-            credential: cert(sa as any),
-            projectId: sa.project_id || sa.projectId || PROJECT_ID,
-          },
-          'rk-admin-sdk'
-        )
-      } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-        app = initializeApp(
-          {
-            credential: applicationDefault(),
-            projectId: PROJECT_ID,
-          },
-          'rk-admin-sdk'
-        )
-      }
-    }
-
-    if (!app) {
+    const adminAuth = await getAdminAuthInstance()
+    if (!adminAuth) {
       return {
         deleted: false,
         uidsDeleted: [],
@@ -90,8 +103,6 @@ export async function deleteFirebaseAuthUser(params: {
         reason: 'Could not initialize Firebase Admin SDK.',
       }
     }
-
-    const adminAuth = getAuth(app)
     const uidsToDelete = new Set<string>()
     const uid = String(params.uid || '').trim()
     const email = String(params.email || '').trim().toLowerCase()
@@ -140,6 +151,83 @@ export async function deleteFirebaseAuthUser(params: {
       uidsDeleted: [],
       configured: true,
       reason: err?.message || 'Firebase Admin Auth deletion failed.',
+    }
+  }
+}
+
+/**
+ * Updates a user's Firebase Authentication password directly via Admin SDK
+ * when Service Account credentials are configured (works without email verification).
+ */
+export async function updateFirebaseAuthPassword(params: {
+  uid?: string
+  email?: string
+  newPassword: string
+}): Promise<{ updated: boolean; uid?: string; configured: boolean; reason?: string }> {
+  if (!hasFirebaseAdminSdkConfig()) {
+    return {
+      updated: false,
+      configured: false,
+      reason: 'Firebase Admin Service Account credentials are not configured.',
+    }
+  }
+
+  try {
+    const adminAuth = await getAdminAuthInstance()
+    if (!adminAuth) {
+      return {
+        updated: false,
+        configured: false,
+        reason: 'Could not initialize Firebase Admin SDK.',
+      }
+    }
+
+    const uid = String(params.uid || '').trim()
+    const email = String(params.email || '').trim().toLowerCase()
+    let targetUid: string | undefined
+
+    if (uid && !uid.startsWith('usr_')) {
+      try {
+        const rec = await adminAuth.getUser(uid)
+        if (rec?.uid) targetUid = rec.uid
+      } catch (err: any) {
+        if (err?.code !== 'auth/user-not-found') {
+          console.warn(`[FirebaseAdminSDK] getUser(${uid}) notice:`, err?.message || err)
+        }
+      }
+    }
+
+    if (!targetUid && email) {
+      try {
+        const rec = await adminAuth.getUserByEmail(email)
+        if (rec?.uid) targetUid = rec.uid
+      } catch (err: any) {
+        if (err?.code !== 'auth/user-not-found') {
+          console.warn(`[FirebaseAdminSDK] getUserByEmail(${email}) notice:`, err?.message || err)
+        }
+      }
+    }
+
+    if (!targetUid) {
+      return {
+        updated: false,
+        configured: true,
+        reason: 'Firebase Auth user record not found.',
+      }
+    }
+
+    await adminAuth.updateUser(targetUid, { password: params.newPassword })
+    return {
+      updated: true,
+      uid: targetUid,
+      configured: true,
+    }
+  } catch (err: any) {
+    console.warn('[FirebaseAdminSDK] Auth password update warning:', err?.message || err)
+    return {
+      updated: false,
+      configured: true,
+      reason: err?.message || 'Firebase Admin Auth password update failed.',
     }
   }
 }

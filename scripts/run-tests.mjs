@@ -1819,6 +1819,67 @@ test('Deleted User Guard: alias registration issues alias only when no active us
   );
 });
 
+test('Password Management: rotated authEmail keeps display username/email login active while revoking old UID', () => {
+  function resolveActiveAccount(usersDocs, identifier) {
+    const clean = identifier.trim().toLowerCase();
+    const cleanEmail = clean.includes('@') ? clean : `${clean}@gmail.com`;
+    const cleanUser = clean.replace(/@gmail\.com$/, '').toUpperCase();
+    for (const d of usersDocs) {
+      if (d.isDeleted || d.isActive === false) continue;
+      if (String(d.email || '').toLowerCase() === cleanEmail || String(d.userId || '').toUpperCase() === cleanUser) {
+        return { found: true, uid: d.id, authEmail: d.authEmail || d.email };
+      }
+    }
+    return { found: false };
+  }
+
+  // Simulate Admin resetting JAGAN's password via auth-alias rotation without an email inbox
+  const rotatedUsers = [
+    {
+      id: 'jagan_old_uid',
+      email: 'jagan@gmail.com',
+      userId: 'JAGAN',
+      isDeleted: true,
+      isActive: false,
+      replacedByUid: 'jagan_new_uid',
+    },
+    {
+      id: 'jagan_new_uid',
+      email: 'jagan@gmail.com',
+      authEmail: 'jagan+m9pwd1@gmail.com',
+      userId: 'JAGAN',
+      isDeleted: false,
+      isActive: true,
+    },
+  ];
+
+  // User signs in with username JAGAN or display email jagan@gmail.com -> resolves to new Auth credential
+  const resolved = resolveActiveAccount(rotatedUsers, 'JAGAN');
+  assert.strictEqual(resolved.found, true);
+  assert.strictEqual(resolved.uid, 'jagan_new_uid');
+  assert.strictEqual(resolved.authEmail, 'jagan+m9pwd1@gmail.com');
+
+  // Old UID is permanently blocked from verifyUserAccess
+  const oldAccess = evaluateUserLoginAccess({
+    uid: 'jagan_old_uid',
+    email: 'jagan@gmail.com',
+    usersDocs: rotatedUsers,
+    revokedUids: ['jagan_old_uid'],
+    revokedEmails: [],
+  });
+  assert.strictEqual(oldAccess.allowed, false);
+
+  // New UID with display email jagan@gmail.com is allowed
+  const newAccess = evaluateUserLoginAccess({
+    uid: 'jagan_new_uid',
+    email: 'jagan@gmail.com',
+    usersDocs: rotatedUsers,
+    revokedUids: ['jagan_old_uid'],
+    revokedEmails: [],
+  });
+  assert.strictEqual(newAccess.allowed, true);
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

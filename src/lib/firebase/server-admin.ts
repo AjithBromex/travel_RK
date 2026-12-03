@@ -3,7 +3,7 @@
 // (Bypasses client-side permission denial and ensures reliable 100% database deletion/restoration)
 
 import type { BackupRecord, BackupPayload } from '@/types'
-import { deleteFirebaseAuthUser } from './admin-sdk'
+import { deleteFirebaseAuthUser, updateFirebaseAuthPassword } from './admin-sdk'
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3'
 const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || ''
@@ -480,6 +480,182 @@ export async function checkEmailForAliasRegistrationServer(params: {
   } catch (err) {
     console.warn('[ServerAdmin] checkEmailForAliasRegistrationServer notice:', err)
     return { canRegisterWithAlias: false, activeExists: false }
+  }
+}
+
+/**
+ * Sets a new password for a user from the Admin portal without needing an external email inbox.
+ * - When Firebase Admin Service Account credentials are configured, updates the password in-place via Admin SDK.
+ * - Otherwise, rotates to a fresh Firebase Auth alias account (authEmail) while preserving the user's
+ *   username/display Gmail and revoking the old Auth UID so only the new password can sign in.
+ */
+export async function adminSetUserPasswordServer(params: {
+  targetId: string
+  newPassword: string
+}): Promise<{
+  ok: boolean
+  id?: string
+  previousId?: string
+  rotated?: boolean
+  method?: 'admin-sdk' | 'auth-alias'
+  error?: string
+}> {
+  const targetId = String(params.targetId || '').trim()
+  const newPassword = String(params.newPassword || '')
+
+  if (!targetId) {
+    return { ok: false, error: 'Missing user ID.' }
+  }
+  if (newPassword.length < 6) {
+    return { ok: false, error: 'Password must be at least 6 characters.' }
+  }
+
+  try {
+    const userRes = await firestoreRest(`users/${encodeURIComponent(targetId)}`, 'GET')
+    if (userRes.status !== 200 || !userRes.data?.fields) {
+      return { ok: false, error: 'User record not found.' }
+    }
+
+    const f = userRes.data.fields as Record<string, any>
+    if (f.isDeleted?.booleanValue === true) {
+      return { ok: false, error: 'Cannot change password for a deleted user.' }
+    }
+
+    const displayEmail = String(f.email?.stringValue || '').trim().toLowerCase()
+    const currentAuthEmail = String(f.authEmail?.stringValue || displayEmail).trim().toLowerCase()
+    const builtInAdminEmail = (process.env.ADMIN_USER || 'admin@gmail.com').trim().toLowerCase()
+
+    // 1. Prefer in-place Firebase Admin SDK password update when configured
+    const sdkResult = await updateFirebaseAuthPassword({
+      uid: targetId,
+      email: currentAuthEmail || displayEmail,
+      newPassword,
+    })
+
+    if (sdkResult.updated) {
+      await firestoreRest(
+        `users/${encodeURIComponent(targetId)}?updateMask.fieldPaths=updatedAt`,
+        'PATCH',
+        { fields: { updatedAt: { stringValue: new Date().toISOString() } } }
+      )
+      return {
+        ok: true,
+        id: targetId,
+        previousId: targetId,
+        rotated: false,
+        method: 'admin-sdk',
+      }
+    }
+
+    // Never orphan the built-in server admin credential used by getAdminToken()
+    if (displayEmail === builtInAdminEmail || currentAuthEmail === builtInAdminEmail) {
+      return {
+        ok: false,
+        error: `Built-in admin (${builtInAdminEmail}) password is tied to server environment credentials (ADMIN_PASS) unless Firebase Admin SDK credentials are configured.`,
+      }
+    }
+
+    if (!API_KEY) {
+      return { ok: false, error: 'Firebase API key is not configured on the server.' }
+    }
+
+    if (!displayEmail || !displayEmail.includes('@')) {
+      return { ok: false, error: 'User does not have a valid login email identifier.' }
+    }
+
+    // 2. Fallback without Service Account: provision fresh Firebase Auth alias credential with the new password
+    const [localPart, domainPart] = displayEmail.split('@')
+    const baseLocal = localPart.split('+')[0]
+    const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+    const newAliasEmail = `${baseLocal}+${suffix}@${domainPart}`
+
+    const signUpRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: newAliasEmail,
+          password: newPassword,
+          returnSecureToken: true,
+        }),
+        cache: 'no-store',
+      }
+    )
+
+    const signUpData = await signUpRes.json().catch(() => null)
+    if (!signUpRes.ok || !signUpData?.localId) {
+      const msg = signUpData?.error?.message || 'Failed to provision updated Firebase credentials.'
+      return { ok: false, error: msg }
+    }
+
+    const newUid = String(signUpData.localId).trim()
+    const displayName = String(f.displayName?.stringValue || '').trim()
+    if (displayName && signUpData.idToken) {
+      await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:update?key=${API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idToken: signUpData.idToken,
+          displayName,
+          returnSecureToken: false,
+        }),
+        cache: 'no-store',
+      }).catch(() => {})
+    }
+
+    const nowIso = new Date().toISOString()
+    const clonedFields: Record<string, any> = {
+      ...f,
+      uid: { stringValue: newUid },
+      email: { stringValue: displayEmail },
+      authEmail: { stringValue: newAliasEmail },
+      isActive: { booleanValue: true },
+      isDeleted: { booleanValue: false },
+      updatedAt: { stringValue: nowIso },
+    }
+    delete clonedFields.deletedAt
+    delete clonedFields.replacedByUid
+
+    const createRes = await firestoreRest(`users/${encodeURIComponent(newUid)}`, 'PATCH', {
+      fields: clonedFields,
+    })
+    if (createRes.status < 200 || createRes.status >= 300) {
+      return { ok: false, error: 'Failed to save rotated user profile in Firestore.' }
+    }
+
+    // Revoke old UID so the previous password is immediately invalidated
+    await revokeUserAccess({ uid: targetId })
+    await unrevokeUserAccess({ uid: newUid, email: displayEmail })
+    await firestoreRest(
+      `users/${encodeURIComponent(targetId)}?updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=replacedByUid&updateMask.fieldPaths=updatedAt`,
+      'PATCH',
+      {
+        fields: {
+          isDeleted: { booleanValue: true },
+          isActive: { booleanValue: false },
+          replacedByUid: { stringValue: newUid },
+          updatedAt: { stringValue: nowIso },
+        },
+      }
+    )
+
+    // Best-effort cleanup of the superseded Firebase Auth user if SDK is somehow available
+    await deleteFirebaseAuthUser({ uid: targetId }).catch(() => {})
+
+    return {
+      ok: true,
+      id: newUid,
+      previousId: targetId,
+      rotated: true,
+      method: 'auth-alias',
+    }
+  } catch (err: any) {
+    console.error('[ServerAdmin] adminSetUserPasswordServer failed:', err)
+    return {
+      ok: false,
+      error: err?.message || 'Failed to update user password.',
+    }
   }
 }
 

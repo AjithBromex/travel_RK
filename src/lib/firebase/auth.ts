@@ -5,6 +5,9 @@ import {
   sendPasswordResetEmail,
   updateProfile,
   deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
   User,
 } from 'firebase/auth'
 import { auth } from './config'
@@ -294,6 +297,30 @@ export async function sendPasswordReset(identifier: string): Promise<void> {
 }
 
 /**
+ * Directly change the currently signed-in user's password inside the app.
+ * Reauthenticates with the current password so no external email inbox is needed.
+ */
+export async function changeCurrentUserPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  const user = auth.currentUser
+  if (!user || !user.email) {
+    throw new Error('No active signed-in user session found. Please sign in again.')
+  }
+  if (!currentPassword) {
+    throw new Error('Please enter your current password.')
+  }
+  if (!newPassword || newPassword.length < 6) {
+    throw new Error('New password must be at least 6 characters long.')
+  }
+
+  const credential = EmailAuthProvider.credential(user.email, currentPassword)
+  await reauthenticateWithCredential(user, credential)
+  await updatePassword(user, newPassword)
+}
+
+/**
  * Human-friendly error translation for Firebase Auth codes
  */
 export function getFriendlyAuthErrorMessage(error: unknown): string {
@@ -314,6 +341,8 @@ export function getFriendlyAuthErrorMessage(error: unknown): string {
       return 'An account with this email address already exists.'
     case 'auth/weak-password':
       return 'Password should be at least 6 characters long.'
+    case 'auth/requires-recent-login':
+      return 'Please sign out and sign back in, then try changing your password again.'
     case 'auth/operation-not-allowed':
       return 'Email/Password sign-in is currently disabled in your Firebase project. Please enable it in Firebase Console → Authentication → Sign-in method.'
     case 'auth/api-key-not-valid':

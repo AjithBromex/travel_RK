@@ -18,6 +18,9 @@ import {
   Check,
   ExternalLink,
   MessageSquare,
+  KeyRound,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import type { FieldConfig } from '@/lib/admin/modules';
 import { inr } from '@/lib/admin/modules';
@@ -158,6 +161,79 @@ export default function Crud({
   } | null>(null);
   const [waCopied, setWaCopied] = useState(false);
   const [waTrackingRecord, setWaTrackingRecord] = useState<WhatsAppNotificationRecord>({});
+
+  // Admin Direct Password Reset Modal State (Users Directory)
+  const [pwdModalRow, setPwdModalRow] = useState<Record<string, unknown> | null>(null);
+  const [newPwdValue, setNewPwdValue] = useState('');
+  const [confirmPwdValue, setConfirmPwdValue] = useState('');
+  const [showAdminPwd, setShowAdminPwd] = useState(false);
+  const [pwdBusy, setPwdBusy] = useState(false);
+  const [pwdErr, setPwdErr] = useState('');
+  const [pwdSuccess, setPwdSuccess] = useState('');
+
+  const handleOpenPasswordModal = (row: Record<string, unknown>) => {
+    setPwdModalRow(row);
+    setNewPwdValue('');
+    setConfirmPwdValue('');
+    setShowAdminPwd(false);
+    setPwdErr('');
+    setPwdSuccess('');
+  };
+
+  const handleSaveUserPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pwdModalRow) return;
+    if (newPwdValue.length < 6) {
+      setPwdErr('Password must be at least 6 characters long.');
+      return;
+    }
+    if (newPwdValue !== confirmPwdValue) {
+      setPwdErr('Passwords do not match.');
+      return;
+    }
+
+    setPwdBusy(true);
+    setPwdErr('');
+    setPwdSuccess('');
+    try {
+      const targetId = String(pwdModalRow.id || '');
+      const res = await fetch('/api/admin/users/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: targetId,
+          newPassword: newPwdValue,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setPwdErr(data?.error || 'Failed to set user password.');
+        return;
+      }
+
+      if (data.id && data.id !== targetId) {
+        setRows((prev) =>
+          prev.map((item) =>
+            String(item.id) === targetId ? { ...item, id: data.id } : item
+          )
+        );
+      }
+
+      setPwdSuccess(
+        'Password updated! The user can sign in immediately with their username and the new password.'
+      );
+      setNewPwdValue('');
+      setConfirmPwdValue('');
+      setTimeout(() => {
+        setPwdModalRow(null);
+        setPwdSuccess('');
+      }, 1800);
+    } catch (error: any) {
+      setPwdErr(error?.message || 'Failed to update password.');
+    } finally {
+      setPwdBusy(false);
+    }
+  };
 
   const openWhatsAppModal = (type: 'customer' | 'driver', row: Record<string, unknown>) => {
     setWaModal({ type, row });
@@ -630,6 +706,17 @@ export default function Crud({
                             <span className="hidden sm:inline">Edit</span>
                           </button>
                         )}
+                        {slug === 'users' && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPasswordModal(r)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                            title="Set or reset user password directly (no email needed)"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Password</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => remove(r)}
@@ -1062,6 +1149,133 @@ export default function Crud({
                 </div>
               );
             })()}
+          </div>
+        </div>
+      )}
+
+      {/* Admin Direct User Password Modal */}
+      {pwdModalRow && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !pwdBusy && setPwdModalRow(null)}
+        >
+          <div
+            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-gradient-to-r from-[#0B1F44] to-[#0D62FE] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                  <KeyRound className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold">Set User Password</h3>
+                  <p className="text-[11px] text-blue-100">
+                    {String(pwdModalRow.name || pwdModalRow.userId || pwdModalRow.email || 'User')} • Direct Reset
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={pwdBusy}
+                onClick={() => setPwdModalRow(null)}
+                className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveUserPassword} className="p-5 space-y-4">
+              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200/80 text-xs text-blue-900 leading-relaxed">
+                Sets a new login password directly for{' '}
+                <strong className="font-bold">
+                  {String(pwdModalRow.email || pwdModalRow.userId || 'this account')}
+                </strong>{' '}
+                without requiring a real Gmail inbox. Previous passwords are immediately revoked.
+              </div>
+
+              {pwdErr && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{pwdErr}</span>
+                </div>
+              )}
+
+              {pwdSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{pwdSuccess}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAdminPwd ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={newPwdValue}
+                    onChange={(e) => setNewPwdValue(e.target.value)}
+                    placeholder="Enter new password (min. 6 characters)"
+                    className="w-full h-10 pl-3.5 pr-10 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium text-slate-900 outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminPwd((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showAdminPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Confirm New Password
+                </label>
+                <input
+                  type={showAdminPwd ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={confirmPwdValue}
+                  onChange={(e) => setConfirmPwdValue(e.target.value)}
+                  placeholder="Re-enter new password"
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium text-slate-900 outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={pwdBusy}
+                  onClick={() => setPwdModalRow(null)}
+                  className="px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={pwdBusy}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#0D62FE] hover:bg-[#0050E6] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {pwdBusy ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Save Password</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

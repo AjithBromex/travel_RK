@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/lib/firebase/AuthContext";
 import {
+  changeCurrentUserPassword,
+  getFriendlyAuthErrorMessage,
+} from "@/lib/firebase/auth";
+import {
   User,
   Building2,
   LogOut,
@@ -17,6 +21,9 @@ import {
   MapPin,
   Pencil,
   Lock,
+  KeyRound,
+  Eye,
+  EyeOff,
   Globe,
   ChevronDown,
   X,
@@ -159,6 +166,54 @@ export default function SettingsClient({
   // Currency & Language
   const [currency, setCurrency] = useState("INR (₹) Indian Rupee");
   const [language, setLanguage] = useState("English");
+
+  // Direct In-App Password Change (no external email required)
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPassword) {
+      setFeedback({ message: "Please enter your current password.", type: "error" });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setFeedback({ message: "New password must be at least 6 characters long.", type: "error" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setFeedback({ message: "New password and confirmation do not match.", type: "error" });
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setFeedback({ message: "New password must be different from current password.", type: "error" });
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      await changeCurrentUserPassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setFeedback({
+        message: "Password updated successfully! Use your new password next time you sign in.",
+        type: "success",
+      });
+      setTimeout(() => setFeedback(null), 4500);
+    } catch (error: unknown) {
+      setFeedback({
+        message: getFriendlyAuthErrorMessage(error),
+        type: "error",
+      });
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   // Export Data JSON snapshot
   const handleExportData = () => {
@@ -640,6 +695,108 @@ export default function SettingsClient({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* ────────── ROW 3: SECURITY & DIRECT PASSWORD CHANGE ────────── */}
+        <div className="bg-white rounded-[24px] p-5 sm:p-6 border border-slate-200/80 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.06)]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 text-[#0D62FE] flex items-center justify-center shrink-0">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                  Change Login Password
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Update your RK Travel Hub password directly inside the app (no Gmail inbox verification needed).
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-700 self-start sm:self-center">
+              <Shield className="w-3.5 h-3.5" />
+              <span>Instant In-App Update</span>
+            </span>
+          </div>
+
+          <form onSubmit={handleChangePassword} className="pt-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Current Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showCurrentPassword ? "text" : "password"}
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  className="w-full h-10 pl-10 pr-10 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  aria-label="Toggle current password visibility"
+                >
+                  {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                New Password
+              </label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min. 6 characters"
+                  className="w-full h-10 pl-10 pr-10 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  aria-label="Toggle new password visibility"
+                >
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+              <div className="flex-1">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Confirm New Password
+                </label>
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={changingPassword}
+                className="h-10 px-5 rounded-xl bg-[#0D62FE] hover:bg-[#0050E6] active:scale-[0.99] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{changingPassword ? "Updating..." : "Update Password"}</span>
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
