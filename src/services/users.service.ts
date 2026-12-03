@@ -3,6 +3,7 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
   arrayUnion,
   collection,
   query,
@@ -352,41 +353,27 @@ export async function deleteUserProfile(uid: string, emailHint?: string): Promis
   let resolvedAuthEmail = ''
 
   try {
+    let existingUserData: Record<string, any> | null = null
     const snap = await getDoc(doc(db, COLLECTION, uid))
     if (snap.exists()) {
       const data = snap.data() as Partial<UserProfile>
+      existingUserData = { id: uid, ...data }
       if (!resolvedEmail && data.email) {
         resolvedEmail = String(data.email).trim().toLowerCase()
       }
       if (data.authEmail) {
         resolvedAuthEmail = String(data.authEmail).trim().toLowerCase()
       }
-      await updateDoc(doc(db, COLLECTION, uid), {
-        isDeleted: true,
-        isActive: false,
-        deletedAt: now,
-        updatedAt: now,
-      }).catch(() => {})
     }
 
-    // Also mark any duplicate user docs sharing the same email as deleted & inactive
-    if (resolvedEmail) {
-      const allSnap = await getDocs(collection(db, COLLECTION)).catch(() => null)
-      if (allSnap) {
-        for (const d of allSnap.docs) {
-          const dEmail = String((d.data() as Partial<UserProfile>).email || '').trim().toLowerCase()
-          if (d.id !== uid && dEmail === resolvedEmail) {
-            markAsDeleted('users', d.id)
-            await updateDoc(d.ref, {
-              isDeleted: true,
-              isActive: false,
-              deletedAt: now,
-              updatedAt: now,
-            }).catch(() => {})
-          }
-        }
-      }
-    }
+    // Snapshot to Trash BEFORE removing documents from Firestore `users` and `staff`
+    await moveToTrash(
+      'users',
+      uid,
+      'User profile deleted',
+      undefined,
+      existingUserData || (resolvedEmail ? { id: uid, email: resolvedEmail } : undefined)
+    ).catch(() => {})
 
     // Best-effort client write to settings/revoked_users (server DELETE /api/users/[id] also writes this)
     const rawUid = uid.trim()
@@ -401,7 +388,34 @@ export async function deleteUserProfile(uid: string, emailHint?: string): Promis
     }
     await setDoc(doc(db, 'settings', 'revoked_users'), revokeUpdate, { merge: true }).catch(() => {})
 
-    await moveToTrash('users', uid, 'User profile deleted', undefined, resolvedEmail ? { id: uid, email: resolvedEmail } : undefined)
+    // Remove directly from Cloud Firestore `users` and `staff` collections
+    await deleteDoc(doc(db, COLLECTION, uid)).catch(() => {})
+    await deleteDoc(doc(db, 'staff', uid)).catch(() => {})
+
+    // Also remove any duplicate `users` and `staff` docs sharing the same email
+    if (resolvedEmail) {
+      const [allUsersSnap, allStaffSnap] = await Promise.all([
+        getDocs(collection(db, COLLECTION)).catch(() => null),
+        getDocs(collection(db, 'staff')).catch(() => null),
+      ])
+      if (allUsersSnap) {
+        for (const d of allUsersSnap.docs) {
+          const dEmail = String((d.data() as Partial<UserProfile>).email || '').trim().toLowerCase()
+          if (d.id !== uid && dEmail === resolvedEmail) {
+            markAsDeleted('users', d.id)
+            await deleteDoc(d.ref).catch(() => {})
+          }
+        }
+      }
+      if (allStaffSnap) {
+        for (const s of allStaffSnap.docs) {
+          const sEmail = String((s.data() as Record<string, any>).email || '').trim().toLowerCase()
+          if (s.id === uid || sEmail === resolvedEmail) {
+            await deleteDoc(s.ref).catch(() => {})
+          }
+        }
+      }
+    }
   } catch (err) {
     console.warn(`[Users] Error soft-deleting user profile for ${uid}:`, err)
   }

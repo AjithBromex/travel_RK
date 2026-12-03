@@ -1921,6 +1921,53 @@ test('Admin Reload Persistence: server API rows preserve table state when client
   assert.strictEqual(reloadedFallback.length, 2);
 });
 
+test('User Deletion Cleanup: deletes both users and staff docs while keeping revoked login block', () => {
+  function simulateUserDelete(dbState, uid) {
+    const userDoc = dbState.users[uid] || dbState.staff[uid];
+    const email = (userDoc?.email || '').toLowerCase();
+    if (userDoc) {
+      dbState.trash[`users_${uid}`] = { originalCollection: 'users', originalId: uid, data: userDoc };
+    }
+    if (email && !dbState.revoked.emails.includes(email)) dbState.revoked.emails.push(email);
+    if (!dbState.revoked.uids.includes(uid)) dbState.revoked.uids.push(uid);
+
+    delete dbState.users[uid];
+    delete dbState.staff[uid];
+
+    for (const [k, v] of Object.entries(dbState.users)) {
+      if ((v.email || '').toLowerCase() === email) delete dbState.users[k];
+    }
+    for (const [k, v] of Object.entries(dbState.staff)) {
+      if ((v.email || '').toLowerCase() === email) delete dbState.staff[k];
+    }
+  }
+
+  const dbState = {
+    users: { u_liji: { email: 'liji@gmail.com', role: 'staff' } },
+    staff: { u_liji: { email: 'liji@gmail.com', role: 'staff' }, u_jagan: { email: 'jagan@gmail.com', role: 'staff' } },
+    trash: {},
+    revoked: { emails: [], uids: [] },
+  };
+
+  simulateUserDelete(dbState, 'u_liji');
+
+  assert.strictEqual(dbState.users.u_liji, undefined);
+  assert.strictEqual(dbState.staff.u_liji, undefined);
+  assert.ok(dbState.staff.u_jagan);
+  assert.ok(dbState.trash.users_u_liji);
+  assert.ok(dbState.revoked.emails.includes('liji@gmail.com'));
+  assert.strictEqual(
+    evaluateUserLoginAccess({
+      uid: 'u_liji',
+      email: 'liji@gmail.com',
+      usersDocs: [],
+      revokedEmails: dbState.revoked.emails,
+      revokedUids: dbState.revoked.uids,
+    }).allowed,
+    false
+  );
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

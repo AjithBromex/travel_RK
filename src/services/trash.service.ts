@@ -573,6 +573,25 @@ export async function restoreFromTrash(
   // 2. Restore in original collection (using exact original document ID)
   try {
     await setDoc(doc(db, originalCollection, originalId), restoredPayload, { merge: true })
+    if (originalCollection === 'users' && String((data as any)?.role || 'staff').toLowerCase() !== 'admin') {
+      await setDoc(
+        doc(db, 'staff', originalId),
+        {
+          uid: originalId,
+          name: (data as any)?.displayName || (data as any)?.name || (data as any)?.userId || 'Staff Member',
+          displayName: (data as any)?.displayName || (data as any)?.name || (data as any)?.userId || 'Staff Member',
+          userId: (data as any)?.userId || '',
+          username: (data as any)?.userId || '',
+          email: (data as any)?.email || '',
+          phone: (data as any)?.phone || '',
+          role: 'staff',
+          isActive: true,
+          isDeleted: false,
+          updatedAt: now,
+        },
+        { merge: true }
+      ).catch(() => {})
+    }
   } catch (restoreErr) {
     console.warn(`[TrashService] Cloud restore to /${originalCollection}/${originalId}:`, restoreErr)
   }

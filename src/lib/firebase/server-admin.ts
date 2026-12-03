@@ -435,6 +435,15 @@ export async function resolveActiveLoginEmailServer(identifier: string): Promise
     if (foundDisabled) {
       return { found: false, revoked: true }
     }
+
+    // Check settings/revoked_users in case the deleted user document was already removed from Firestore
+    const revokedRes = await firestoreRest('settings/revoked_users', 'GET')
+    if (revokedRes.status === 200 && revokedRes.data?.fields) {
+      const revokedEmails = extractStringArray(revokedRes.data.fields.emails)
+      if (revokedEmails.includes(cleanEmail)) {
+        return { found: false, revoked: true }
+      }
+    }
   } catch (err) {
     console.warn('[ServerAdmin] resolveActiveLoginEmailServer notice:', err)
   }
@@ -639,18 +648,22 @@ export async function adminSetUserPasswordServer(params: {
     // Revoke old UID so the previous password is immediately invalidated
     await revokeUserAccess({ uid: targetId })
     await unrevokeUserAccess({ uid: newUid, email: displayEmail })
-    await firestoreRest(
-      `users/${encodeURIComponent(targetId)}?updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=replacedByUid&updateMask.fieldPaths=updatedAt`,
-      'PATCH',
-      {
-        fields: {
-          isDeleted: { booleanValue: true },
-          isActive: { booleanValue: false },
-          replacedByUid: { stringValue: newUid },
-          updatedAt: { stringValue: nowIso },
-        },
+
+    // If a staff profile existed for targetId, move it cleanly to newUid
+    const oldStaffRes = await firestoreRest(`staff/${encodeURIComponent(targetId)}`, 'GET').catch(() => null)
+    if (oldStaffRes && oldStaffRes.status === 200 && oldStaffRes.data?.fields) {
+      const staffFields = {
+        ...oldStaffRes.data.fields,
+        uid: { stringValue: newUid },
+        email: { stringValue: displayEmail },
+        updatedAt: { stringValue: nowIso },
       }
-    )
+      await firestoreRest(`staff/${encodeURIComponent(newUid)}`, 'PATCH', { fields: staffFields }).catch(() => {})
+    }
+
+    // Remove superseded Firestore user & staff documents so only the active rotated record exists
+    await firestoreRest(`users/${encodeURIComponent(targetId)}`, 'DELETE').catch(() => {})
+    await firestoreRest(`staff/${encodeURIComponent(targetId)}`, 'DELETE').catch(() => {})
 
     // Best-effort cleanup of the superseded Firebase Auth user if SDK is somehow available
     await deleteFirebaseAuthUser({ uid: targetId }).catch(() => {})
@@ -755,6 +768,13 @@ export async function deleteAdminTrashItem(
     deletePaths.push(`trash/${encodeURIComponent(origCol)}_${encodeURIComponent(origId)}`)
     deletePaths.push(`${encodeURIComponent(origCol)}/${encodeURIComponent(origId)}`)
   }
+  if (isUserTrash) {
+    const resolvedUid = origId || trashId.replace(/^trash_/, '').replace(/^users_/, '')
+    if (resolvedUid) {
+      deletePaths.push(`users/${encodeURIComponent(resolvedUid)}`)
+      deletePaths.push(`staff/${encodeURIComponent(resolvedUid)}`)
+    }
+  }
   for (const path of deletePaths) {
     try {
       await firestoreRest(path, 'DELETE')
@@ -793,6 +813,7 @@ export async function emptyAdminTrash(): Promise<number> {
           const email = doc.fields?.data?.mapValue?.fields?.email?.stringValue || ''
           await revokeUserAccess({ uid: origId, email })
           await deleteFirebaseAuthUser({ uid: origId, email }).catch(() => {})
+          await firestoreRest(`staff/${encodeURIComponent(origId)}`, 'DELETE').catch(() => {})
         }
         if (origCol && origId) {
           try {

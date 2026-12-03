@@ -517,6 +517,14 @@ export async function deleteRow(
           existingUserDocData = decodeDoc(await userGetRes.json());
         }
       } catch {}
+      if (Object.keys(existingUserDocData).length === 0) {
+        try {
+          const staffGetRes = await fetch(getEndpoint('staff', id), { cache: 'no-store', headers: adminHeaders });
+          if (staffGetRes.ok) {
+            existingUserDocData = decodeDoc(await staffGetRes.json());
+          }
+        } catch {}
+      }
     }
 
     if (slug === 'trips') {
@@ -632,29 +640,16 @@ export async function deleteRow(
     }
 
     const now = new Date().toISOString();
-    const patchMask =
-      slug === 'users'
-        ? 'updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt'
-        : 'updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt';
-    const patchUrl = getEndpoint(slug, id) + (API_KEY ? '&' : '?') + patchMask;
+    let res: Response;
 
-    const patchFields: Record<string, any> = {
-      isDeleted: encodeFirestoreValue(true),
-      deletedAt: encodeFirestoreValue(now),
-      updatedAt: encodeFirestoreValue(now),
-    };
     if (slug === 'users') {
-      patchFields.isActive = encodeFirestoreValue(false);
-    }
+      // Permanently remove deleted user documents from Cloud Firestore `users` and `staff` collections
+      // (a full Trash backup + revoked_users guard is still saved below).
+      res = await fetch(getEndpoint('users', id), {
+        method: 'DELETE',
+        headers: adminHeaders,
+      });
 
-    const res = await fetch(patchUrl, {
-      method: 'PATCH',
-      headers: adminJsonHeaders,
-      body: JSON.stringify({ fields: patchFields }),
-    });
-
-    // For users: revoke login access and mark any duplicate user docs with same email as deleted & inactive
-    if (slug === 'users') {
       const targetEmail = String(
         existingUserDocData.email || metadata?.email || ''
       )
@@ -673,58 +668,74 @@ export async function deleteRow(
       });
 
       try {
-        // Also deactivate corresponding staff record if present
-        await fetch(
-          `${getEndpoint('staff', id)}${API_KEY ? '&' : '?'}updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt`,
-          {
-            method: 'PATCH',
-            headers: adminJsonHeaders,
-            body: JSON.stringify({
-              fields: {
-                isDeleted: encodeFirestoreValue(true),
-                isActive: encodeFirestoreValue(false),
-                deletedAt: encodeFirestoreValue(now),
-                updatedAt: encodeFirestoreValue(now),
-              },
-            }),
-          }
-        ).catch(() => {});
+        // Delete corresponding staff record directly from Cloud Firestore
+        await fetch(getEndpoint('staff', id), {
+          method: 'DELETE',
+          headers: adminHeaders,
+        }).catch(() => {});
 
-        // Mark any other users documents sharing the exact same email as deleted & inactive
+        // Delete any other users/staff documents sharing the exact same email
         if (targetEmail) {
-          const allUsersRes = await fetch(
-            getEndpoint('users') + (API_KEY ? '&pageSize=300' : '?pageSize=300'),
-            { cache: 'no-store', headers: adminHeaders }
-          );
-          if (allUsersRes.ok) {
+          const [allUsersRes, allStaffRes] = await Promise.all([
+            fetch(getEndpoint('users') + (API_KEY ? '&pageSize=300' : '?pageSize=300'), {
+              cache: 'no-store',
+              headers: adminHeaders,
+            }).catch(() => null),
+            fetch(getEndpoint('staff') + (API_KEY ? '&pageSize=300' : '?pageSize=300'), {
+              cache: 'no-store',
+              headers: adminHeaders,
+            }).catch(() => null),
+          ]);
+
+          if (allUsersRes && allUsersRes.ok) {
             const allUsersJson = await allUsersRes.json();
             const allUsersDocs = (allUsersJson.documents || []).map(decodeDoc);
             for (const u of allUsersDocs) {
               const uEmail = String(u.email || '').trim().toLowerCase();
-              if (u.id && u.id !== id && uEmail === targetEmail) {
-                await fetch(
-                  `${getEndpoint('users', u.id)}${API_KEY ? '&' : '?'}updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt`,
-                  {
-                    method: 'PATCH',
-                    headers: adminJsonHeaders,
-                    body: JSON.stringify({
-                      fields: {
-                        isDeleted: encodeFirestoreValue(true),
-                        isActive: encodeFirestoreValue(false),
-                        deletedAt: encodeFirestoreValue(now),
-                        updatedAt: encodeFirestoreValue(now),
-                      },
-                    }),
-                  }
-                ).catch(() => {});
+              const uAuthEmail = String(u.authEmail || '').trim().toLowerCase();
+              if (u.id && u.id !== id && (uEmail === targetEmail || (targetEmail && uAuthEmail === targetEmail))) {
+                await fetch(getEndpoint('users', u.id), {
+                  method: 'DELETE',
+                  headers: adminHeaders,
+                }).catch(() => {});
                 await revokeUserAccess({ uid: u.id, email: uEmail });
+              }
+            }
+          }
+
+          if (allStaffRes && allStaffRes.ok) {
+            const allStaffJson = await allStaffRes.json();
+            const allStaffDocs = (allStaffJson.documents || []).map(decodeDoc);
+            for (const s of allStaffDocs) {
+              const sEmail = String(s.email || '').trim().toLowerCase();
+              if (s.id && (s.id === id || sEmail === targetEmail)) {
+                await fetch(getEndpoint('staff', s.id), {
+                  method: 'DELETE',
+                  headers: adminHeaders,
+                }).catch(() => {});
+                await revokeUserAccess({ uid: s.id, email: sEmail || targetEmail });
               }
             }
           }
         }
       } catch (userCascadeErr) {
-        console.warn('[AdminStore] User revocation cascade warning:', userCascadeErr);
+        console.warn('[AdminStore] User deletion cascade warning:', userCascadeErr);
       }
+    } else {
+      const patchMask = 'updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt';
+      const patchUrl = getEndpoint(slug, id) + (API_KEY ? '&' : '?') + patchMask;
+
+      const patchFields: Record<string, any> = {
+        isDeleted: encodeFirestoreValue(true),
+        deletedAt: encodeFirestoreValue(now),
+        updatedAt: encodeFirestoreValue(now),
+      };
+
+      res = await fetch(patchUrl, {
+        method: 'PATCH',
+        headers: adminJsonHeaders,
+        body: JSON.stringify({ fields: patchFields }),
+      });
     }
 
     // Also record in trash collection
