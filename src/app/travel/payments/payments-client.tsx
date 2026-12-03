@@ -5,10 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import {
-  CircleDollarSign,
   UserCheck,
   Clock,
-  BarChart3,
   CreditCard,
   Receipt,
   Download,
@@ -314,25 +312,6 @@ export default function PaymentsClient({ initialPayments, trips, vehicles }: Pay
     await downloadInvoicePDF(invData);
   };
 
-  // Dynamic Real KPIs strictly from actual payments & trips data
-  const realTotalInflow = payments
-    .filter((p) => p.type === "customer_received")
-    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
-  const realDriverPayouts = payments
-    .filter((p) => p.type === "driver_payment")
-    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
-  const realPendingDues = reconciledTripList.reduce(
-    (sum, t) => sum + (Number(t.customerBalance) > 0 ? Number(t.customerBalance) : 0),
-    0
-  );
-
-  const displayTotalInflow = realTotalInflow;
-  const displayDriverPayouts = realDriverPayouts;
-  const displayPendingDues = realPendingDues;
-  const displayNetMargin = displayTotalInflow - displayDriverPayouts;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -611,7 +590,7 @@ export default function PaymentsClient({ initialPayments, trips, vehicles }: Pay
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="relative w-full rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-md min-h-[290px] sm:min-h-[320px] lg:min-h-[350px] flex flex-col justify-between p-5 sm:p-7 lg:p-9 pb-24 sm:pb-28 lg:pb-32"
+        className="relative w-full rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-md min-h-[220px] sm:min-h-[240px] lg:min-h-[260px] flex flex-col justify-between p-5 sm:p-7 lg:p-9"
       >
         {/* Background Tour Coach Highway Image */}
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -679,131 +658,6 @@ export default function PaymentsClient({ initialPayments, trips, vehicles }: Pay
           </div>
         </div>
       </motion.div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          2. TOP 4 HORIZONTAL METRIC CARDS (Exact 1:1 Overlap on Hero)
-          ───────────────────────────────────────────────────────────── */}
-      <div className="-mt-10 sm:-mt-12 lg:-mt-14 relative z-20 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 px-1 sm:px-4">
-        {/* CARD 1: TOTAL INFLOW */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <CircleDollarSign className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  TOTAL INFLOW
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {formatINR(displayTotalInflow)}
-                </div>
-              </div>
-            </div>
-            <div className="text-right flex flex-col items-end">
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
-                ↑ 12%
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Customer receipts</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800">
-              Received
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 2: DRIVER PAYOUTS */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <UserCheck className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  DRIVER PAYOUTS
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {formatINR(displayDriverPayouts)}
-                </div>
-              </div>
-            </div>
-            <div className="text-right flex flex-col items-end">
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700">
-                ↑ 8%
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Disbursed to drivers</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-100 text-blue-800">
-              Disbursed
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 3: PENDING RECIEVABLES */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  PENDING RECEIVABLES
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {formatINR(displayPendingDues)}
-                </div>
-              </div>
-            </div>
-            <div className="text-right flex flex-col items-end">
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700">
-                ↓ 5%
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Uncollected fares</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800">
-              Pending
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 4: NET TREASURY MARGIN */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                <BarChart3 className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  NET TREASURY MARGIN
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {formatINR(displayNetMargin)}
-                </div>
-              </div>
-            </div>
-            <div className="text-right flex flex-col items-end">
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
-                ↑ 15%
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Collections - Disbursals</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-purple-100 text-purple-800">
-              Net Balance
-            </span>
-          </div>
-        </div>
-      </div>
 
       {/* Feedback Toast & Instant Invoice Download Card */}
       {feedback && (
