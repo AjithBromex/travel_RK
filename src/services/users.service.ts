@@ -263,26 +263,20 @@ export async function checkUserAccountAccess(
       return { allowed: true, profile: directProfile }
     }
 
-    // 4. No direct users/{uid} doc: check if email is in revoked_users.emails
-    if (cleanEmail && revokedEmails.includes(cleanEmail)) {
-      return {
-        allowed: false,
-        reason: 'This account has been deleted or disabled by the administrator.',
-        profile: null,
-      }
-    }
-
-    // 5. Scan users collection for matching email (e.g. admin pre-created usr_... doc)
+    // 4. Scan users collection for matching email (e.g. admin pre-created usr_... doc)
     const allUsersSnap = await getDocs(collection(db, COLLECTION))
     let matchingActiveDoc: UserProfile | null = null
     let matchingDisabledDoc = false
     for (const d of allUsersSnap.docs) {
       const data = d.data() as Partial<UserProfile>
       const docEmail = String(data.email || '').trim().toLowerCase()
+      const docAuthEmail = String(data.authEmail || '').trim().toLowerCase()
       const docUserId = String(data.userId || '').trim().toLowerCase()
       const matchesEmail =
         Boolean(cleanEmail) &&
-        (docEmail === cleanEmail || (Boolean(docUserId) && `${docUserId}@gmail.com` === cleanEmail))
+        (docEmail === cleanEmail ||
+          docAuthEmail === cleanEmail ||
+          (Boolean(docUserId) && `${docUserId}@gmail.com` === cleanEmail))
 
       if (matchesEmail) {
         if (data.isDeleted || data.isActive === false) {
@@ -296,7 +290,8 @@ export async function checkUserAccountAccess(
     if (matchingActiveDoc) {
       // Admin pre-created user (e.g. usr_...) logging in for the first time with Firebase Auth
       const linked = await createUserProfile(uid, {
-        email: cleanEmail || matchingActiveDoc.email,
+        email: matchingActiveDoc.email || cleanEmail,
+        authEmail: cleanEmail || matchingActiveDoc.authEmail || matchingActiveDoc.email,
         displayName: matchingActiveDoc.displayName,
         role: matchingActiveDoc.role || 'staff',
         userId: matchingActiveDoc.userId,
@@ -304,6 +299,15 @@ export async function checkUserAccountAccess(
         isActive: true,
       })
       return { allowed: true, profile: linked }
+    }
+
+    // 5. No active users doc found: check if email is in revoked_users.emails or disabled
+    if (cleanEmail && revokedEmails.includes(cleanEmail)) {
+      return {
+        allowed: false,
+        reason: 'This account has been deleted or disabled by the administrator.',
+        profile: null,
+      }
     }
 
     if (matchingDisabledDoc) {

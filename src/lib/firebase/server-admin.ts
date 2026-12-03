@@ -397,24 +397,18 @@ export async function verifyUserAccessServer(params: {
         return { allowed: true }
       }
 
-      // No direct users/{uid} document: block if email is revoked
-      if (email && revokedEmails.includes(email)) {
-        return {
-          allowed: false,
-          reason: 'This account has been deleted or disabled by the administrator.',
-        }
-      }
-
       // Check users collection by email (supports admin-created usr_... docs)
       let hasActiveEmailDoc = false
       let hasDisabledEmailDoc = false
       for (const d of docs) {
         const f = d.fields || {}
         const docEmail = String(f.email?.stringValue || '').trim().toLowerCase()
+        const docAuthEmail = String(f.authEmail?.stringValue || '').trim().toLowerCase()
         const docUserId = String(f.userId?.stringValue || '').trim().toLowerCase()
         const matchesEmail = Boolean(
           email &&
             (docEmail === email ||
+              docAuthEmail === email ||
               (docUserId && `${docUserId}@gmail.com` === email))
         )
 
@@ -432,6 +426,15 @@ export async function verifyUserAccessServer(params: {
       if (hasActiveEmailDoc) {
         return { allowed: true }
       }
+
+      // No active users document found: block if email is revoked
+      if (email && revokedEmails.includes(email)) {
+        return {
+          allowed: false,
+          reason: 'This account has been deleted or disabled by the administrator.',
+        }
+      }
+
       if (hasDisabledEmailDoc) {
         return {
           allowed: false,
