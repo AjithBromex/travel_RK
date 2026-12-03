@@ -26,7 +26,6 @@ import {
   Bus,
   Activity,
   TrendingUp,
-  Receipt,
   Bell,
   Clock,
 } from "lucide-react";
@@ -146,24 +145,6 @@ export default function SettingsClient({
   const totalTripsCount = useMemo(() => {
     return tripList.length;
   }, [tripList]);
-
-  const totalRevenue = useMemo(() => {
-    const custPayments = paymentList
-      .filter((p) => p.type === "customer_received")
-      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
-    const unrecordedAdvances = tripList.reduce((sum, t) => {
-      const hasRecorded = paymentList.some(
-        (p) =>
-          p.type === "customer_received" &&
-          (p.paymentStage === "advance" || (p.notes && /advance/i.test(p.notes))) &&
-          (p.tripId === t.id || p.tripId === t.tripNumber)
-      );
-      return sum + (hasRecorded ? 0 : Number(t.advanceReceived || 0));
-    }, 0);
-
-    return custPayments + unrecordedAdvances;
-  }, [paymentList, tripList]);
 
   const activeRemindersCount = useMemo(() => {
     const pending = reminderList.filter((r) => r.status !== "completed");
@@ -446,8 +427,8 @@ export default function SettingsClient({
               </div>
             </div>
 
-            {/* 4 Interactive KPI Cards Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            {/* 3 Interactive KPI Cards Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               {/* 1. Fleet Vehicles */}
               <Link
                 href="/travel/vehicles"
@@ -496,28 +477,7 @@ export default function SettingsClient({
                 </p>
               </Link>
 
-              {/* 3. Collected Revenue */}
-              <Link
-                href="/travel/payments"
-                className="bg-slate-50/80 hover:bg-emerald-50/50 p-3.5 rounded-2xl border border-slate-200/70 hover:border-emerald-200 transition-all group"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Revenue
-                  </span>
-                  <div className="w-7 h-7 rounded-xl bg-emerald-100/70 text-emerald-600 flex items-center justify-center">
-                    <Receipt className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-                <p className="text-xl sm:text-2xl font-black text-emerald-700 mt-2 font-mono-nums truncate">
-                  ₹{Number(totalRevenue).toLocaleString("en-IN")}
-                </p>
-                <p className="text-[10px] text-slate-500 mt-0.5 font-medium">
-                  Recorded payments
-                </p>
-              </Link>
-
-              {/* 4. Active Reminders */}
+              {/* 3. Active Reminders */}
               <Link
                 href="/travel/reminders"
                 className="bg-slate-50/80 hover:bg-amber-50/50 p-3.5 rounded-2xl border border-slate-200/70 hover:border-amber-200 transition-all group"

@@ -6,9 +6,6 @@ import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import {
-  Coins,
-  Fuel,
-  Wrench,
   FileText,
   Search,
   Calendar,
@@ -289,30 +286,6 @@ export default function ExpensesClient({
   const amountInputRef = useRef<HTMLInputElement>(null);
 
   const currentMonthPrefix = new Date().toISOString().slice(0, 7);
-
-  // Dynamic Real KPIs (strictly real data)
-  const thisMonthExpenses = useMemo(() => {
-    return expenses.filter(
-      (e) => e.expenseDate && e.expenseDate.startsWith(currentMonthPrefix)
-    );
-  }, [expenses, currentMonthPrefix]);
-
-  const realTotalMonth = useMemo(() => {
-    return thisMonthExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-  }, [thisMonthExpenses]);
-
-  const realDieselMonth = useMemo(() => {
-    return thisMonthExpenses
-      .filter((e) => e.category === "fuel")
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-  }, [thisMonthExpenses]);
-
-  const realOtherMonth = Math.max(0, realTotalMonth - realDieselMonth);
-
-  const displayTotalMonth = realTotalMonth;
-  const displayDieselMonth = realDieselMonth;
-  const displayOtherMonth = realOtherMonth;
-  const displayTotalRecords = expenses.length;
 
   // Category breakdown amounts & percentages for the bottom cards
   const categoryBreakdown = useMemo(() => {
@@ -600,7 +573,7 @@ export default function ExpensesClient({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="relative w-full rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-md min-h-[290px] sm:min-h-[320px] lg:min-h-[350px] flex flex-col justify-between p-5 sm:p-7 lg:p-9 pb-24 sm:pb-28 lg:pb-32"
+        className="relative w-full rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-md min-h-[220px] sm:min-h-[240px] lg:min-h-[260px] flex flex-col justify-between p-5 sm:p-7 lg:p-9"
       >
         {/* Background Scenic Alpine Lake Road with Tour Coach and SUV */}
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -647,120 +620,6 @@ export default function ExpensesClient({
           </div>
         </div>
       </motion.div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          2. TOP 4 HORIZONTAL METRIC CARDS (Exact 1:1 Overlap on Hero)
-          ───────────────────────────────────────────────────────────── */}
-      <div className="-mt-10 sm:-mt-12 lg:-mt-14 relative z-20 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 px-1 sm:px-4">
-        {/* CARD 1: TOTAL EXPENSES */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Coins className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  TOTAL EXPENSES
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {formatINR(displayTotalMonth)}
-                </div>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
-              ↑ 12%
-            </span>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">All categories</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-100 text-blue-800">
-              This Month
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 2: FUEL EXPENSES */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <Fuel className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  FUEL EXPENSES
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {formatINR(displayDieselMonth)}
-                </div>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700">
-              ↑ 8%
-            </span>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Fuel costs</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800">
-              This Month
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 3: OTHER EXPENSES */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Wrench className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  OTHER EXPENSES
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {formatINR(displayOtherMonth)}
-                </div>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700">
-              ↑ 5%
-            </span>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Maintenance, Toll, Food etc.</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800">
-              This Month
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 4: TOTAL RECORDS */}
-        <div className="bg-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 border border-slate-200/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                <FileText className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-black tracking-wider text-slate-500 uppercase">
-                  TOTAL RECORDS
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-mono-nums">
-                  {displayTotalRecords}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
-            <span className="text-[11px] text-slate-400 font-medium">Expense entries</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-purple-100 text-purple-800">
-              All Time
-            </span>
-          </div>
-        </div>
-      </div>
 
       {/* Feedback Toast */}
       {feedback && (
