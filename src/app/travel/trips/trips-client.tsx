@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import {
-  Calendar,
   CheckCircle2,
   Plus,
   Download,
@@ -20,7 +19,6 @@ import {
   LayoutGrid,
   List,
   RotateCcw,
-  IndianRupee,
   Bus,
   Receipt,
   Users,
@@ -28,8 +26,6 @@ import {
   ArrowLeftRight,
   FileText,
   Lock,
-  Car,
-  Clock,
 } from "lucide-react";
 import {
   exportToCSV,
@@ -242,16 +238,6 @@ export default function TripsClient({ initialTrips, vehicles }: TripsClientProps
       });
     }
   }, [trips, editingTripId]);
-
-  // Dynamic Real KPIs
-  const totalTripsCount = trips.length;
-  const todayTripsCount = trips.filter((t) => t.tripDate === todayStr).length;
-  const completedTripsCount = trips.filter((t) => t.status === "completed").length;
-  const completedPercent = totalTripsCount > 0 ? Math.round((completedTripsCount / totalTripsCount) * 100) : 0;
-  const totalPendingDues = trips.reduce(
-    (sum, t) => sum + (Number(t.customerBalance) > 0 ? Number(t.customerBalance) : 0),
-    0
-  );
 
   // Auto calculate fare
   const fareCalcs = useMemo(() => {
@@ -722,14 +708,14 @@ export default function TripsClient({ initialTrips, vehicles }: TripsClientProps
     <div className="font-sans max-w-[1520px] mx-auto pb-12 space-y-6">
       {/* ─────────────────────────────────────────────────────────────
           1. CINEMATIC SCENIC HERO BANNER WITH PASSENGER VAN & ALPINE LAKE
-             Expanded bottom padding so the 4 KPI cards float halfway
-             over the asphalt road and van, exactly matching the reference!
+      {/* ─────────────────────────────────────────────────────────────
+          1. CINEMATIC SCENIC HERO BANNER (Trips Fleet Highway)
           ───────────────────────────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="relative w-full rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-md min-h-[300px] sm:min-h-[330px] lg:min-h-[360px] flex flex-col justify-between p-5 sm:p-7 lg:p-9 pb-24 sm:pb-28 lg:pb-32"
+        className="relative w-full rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-md min-h-[220px] sm:min-h-[240px] lg:min-h-[260px] flex flex-col justify-between p-5 sm:p-7 lg:p-9"
       >
         {/* Background Image: Scenic Mountain Highway with Fleet Vehicles */}
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -803,228 +789,6 @@ export default function TripsClient({ initialTrips, vehicles }: TripsClientProps
           <p className="text-xs sm:text-[13px] text-slate-200 font-medium mt-1 max-w-xl drop-shadow line-clamp-2">
             Book, dispatch, and track customer journeys, assigned vehicles, drivers, and fare settlements.
           </p>
-        </div>
-      </motion.div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          2. TOP 4 HORIZONTAL METRIC CARDS (Exact 1:1 Overlap on Hero)
-             Positioned with -mt-10 sm:-mt-12 lg:-mt-14 relative z-20
-          ───────────────────────────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.08 }}
-        className="relative z-20 px-1 sm:px-2 -mt-10 sm:-mt-12 lg:-mt-14 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"
-      >
-        {/* CARD 1: TOTAL TRIPS */}
-        <div className="group bg-white rounded-[20px] sm:rounded-[22px] p-3 sm:p-4 border border-slate-200/80 shadow-[0_4px_16px_rgba(15,23,42,0.05)] sm:shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_10px_-2px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-blue-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between relative overflow-hidden min-h-[100px] sm:min-h-[86px] h-auto gap-2 sm:gap-0">
-          {/* Subtle Wave Sparkline Curve at Bottom */}
-          <div className="absolute right-2 sm:right-12 bottom-1 w-20 sm:w-24 h-10 pointer-events-none opacity-40 sm:opacity-50">
-            <svg viewBox="0 0 100 40" className="w-full h-full fill-none" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="waveBlueTrips" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M0 34 C 20 32, 40 14, 55 16 C 70 18, 80 28, 100 20" stroke="#3B82F6" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M0 34 C 20 32, 40 14, 55 16 C 70 18, 80 28, 100 20 L 100 40 L 0 40 Z" fill="url(#waveBlueTrips)" />
-            </svg>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 min-w-0 w-full sm:w-auto">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-[14px] sm:rounded-[16px] bg-[#EAF2FD] text-[#1A68F8] flex items-center justify-center shrink-0">
-                <Bus className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[9px] sm:text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block truncate">
-                  TOTAL TRIPS
-                </span>
-                <span className="text-xl sm:text-2xl 2xl:text-[26px] font-black text-slate-900 font-mono tracking-tight leading-none mt-0.5 sm:mt-1 block truncate">
-                  {totalTripsCount}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 block truncate mt-0.5 sm:mt-1">
-                  All dispatches
-                </span>
-              </div>
-            </div>
-
-            <div className="sm:hidden shrink-0">
-              <div className="w-6 h-6 rounded-full bg-[#EEF5FE] text-[#1A68F8] flex items-center justify-center">
-                <Car className="w-3 h-3 stroke-[2.2]" />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex sm:flex-col items-end justify-between sm:justify-between h-full shrink-0 relative z-10 w-full sm:w-auto pt-1 sm:pt-0">
-            <div className="hidden sm:flex w-6 h-6 rounded-full bg-[#EEF5FE] text-[#1A68F8] items-center justify-center">
-              <Car className="w-3.5 h-3.5 stroke-[2.2]" />
-            </div>
-            <span className="text-[9px] sm:text-[10px] font-extrabold text-[#1A68F8] bg-[#EEF5FE] px-2 sm:px-3 py-0.5 rounded-full border border-blue-100/70 ml-auto sm:ml-0">
-              Logged
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 2: TODAY'S SCHEDULE */}
-        <div className="group bg-white rounded-[20px] sm:rounded-[22px] p-3 sm:p-4 border border-slate-200/80 shadow-[0_4px_16px_rgba(15,23,42,0.05)] sm:shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_10px_-2px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-emerald-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between relative overflow-hidden min-h-[100px] sm:min-h-[86px] h-auto gap-2 sm:gap-0">
-          <div className="absolute right-2 sm:right-12 bottom-1 w-20 sm:w-24 h-10 pointer-events-none opacity-40 sm:opacity-50">
-            <svg viewBox="0 0 100 40" className="w-full h-full fill-none" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="waveEmeraldTrips" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10B981" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M0 32 C 25 30, 45 12, 60 16 C 75 20, 85 24, 100 18" stroke="#10B981" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M0 32 C 25 30, 45 12, 60 16 C 75 20, 85 24, 100 18 L 100 40 L 0 40 Z" fill="url(#waveEmeraldTrips)" />
-            </svg>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 min-w-0 w-full sm:w-auto">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-[14px] sm:rounded-[16px] bg-[#ECFDF5] text-[#059669] flex items-center justify-center shrink-0">
-                <Calendar className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[9px] sm:text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block truncate">
-                  TODAY&apos;S SCHEDULE
-                </span>
-                <span className="text-xl sm:text-2xl 2xl:text-[26px] font-black text-slate-900 font-mono tracking-tight leading-none mt-0.5 sm:mt-1 block truncate">
-                  {todayTripsCount}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 block truncate mt-0.5 sm:mt-1">
-                  Scheduled today
-                </span>
-              </div>
-            </div>
-
-            <div className="sm:hidden shrink-0">
-              <div className="w-6 h-6 rounded-full bg-[#E6F8EF] text-[#059669] flex items-center justify-center">
-                <Clock className="w-3 h-3 stroke-[2.2]" />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex sm:flex-col items-end justify-between sm:justify-between h-full shrink-0 relative z-10 w-full sm:w-auto pt-1 sm:pt-0">
-            <div className="hidden sm:flex w-6 h-6 rounded-full bg-[#E6F8EF] text-[#059669] items-center justify-center">
-              <Clock className="w-3.5 h-3.5 stroke-[2.2]" />
-            </div>
-            <span
-              className={`text-[9px] sm:text-[10px] font-extrabold ${todayTripsCount > 0
-                ? "text-[#059669] bg-[#ECFDF5] border-emerald-100/70"
-                : "text-slate-600 bg-slate-100 border-slate-200/70"
-                } px-2 sm:px-3 py-0.5 rounded-full border ml-auto sm:ml-0`}
-            >
-              {todayTripsCount > 0 ? "Active today" : "None today"}
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 3: COMPLETED TRIPS */}
-        <div className="group bg-white rounded-[20px] sm:rounded-[22px] p-3 sm:p-4 border border-slate-200/80 shadow-[0_4px_16px_rgba(15,23,42,0.05)] sm:shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_10px_-2px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-purple-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between relative overflow-hidden min-h-[100px] sm:min-h-[86px] h-auto gap-2 sm:gap-0">
-          <div className="absolute right-2 sm:right-12 bottom-1 w-20 sm:w-24 h-10 pointer-events-none opacity-40 sm:opacity-50">
-            <svg viewBox="0 0 100 40" className="w-full h-full fill-none" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="wavePurpleTrips" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366F1" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#6366F1" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M0 30 C 20 28, 40 36, 60 22 C 75 14, 85 24, 100 16" stroke="#6366F1" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M0 30 C 20 28, 40 36, 60 22 C 75 14, 85 24, 100 16 L 100 40 L 0 40 Z" fill="url(#wavePurpleTrips)" />
-            </svg>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 min-w-0 w-full sm:w-auto">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-[14px] sm:rounded-[16px] bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[9px] sm:text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block truncate">
-                  COMPLETED TRIPS
-                </span>
-                <span className="text-xl sm:text-2xl 2xl:text-[26px] font-black text-slate-900 font-mono tracking-tight leading-none mt-0.5 sm:mt-1 block truncate">
-                  {completedTripsCount}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 block truncate mt-0.5 sm:mt-1">
-                  Fulfilled routes
-                </span>
-              </div>
-            </div>
-
-            <div className="sm:hidden shrink-0">
-              <div className="w-6 h-6 rounded-full bg-[#EEF0FE] text-[#6366F1] flex items-center justify-center">
-                <MapPin className="w-3 h-3 stroke-[2.2]" />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex sm:flex-col items-end justify-between sm:justify-between h-full shrink-0 relative z-10 w-full sm:w-auto pt-1 sm:pt-0">
-            <div className="hidden sm:flex w-6 h-6 rounded-full bg-[#EEF0FE] text-[#6366F1] items-center justify-center">
-              <MapPin className="w-3.5 h-3.5 stroke-[2.2]" />
-            </div>
-            <span className="text-[9px] sm:text-[10px] font-extrabold text-[#4F46E5] bg-[#EEF2FF] px-2 sm:px-3 py-0.5 rounded-full border border-indigo-100/70 ml-auto sm:ml-0">
-              {completedPercent}% Done
-            </span>
-          </div>
-        </div>
-
-        {/* CARD 4: CUSTOMER BALANCE */}
-        <div className="group bg-white rounded-[20px] sm:rounded-[22px] p-3 sm:p-4 border border-slate-200/80 shadow-[0_4px_16px_rgba(15,23,42,0.05)] sm:shadow-[0_12px_28px_-6px_rgba(15,23,42,0.09),0_4px_10px_-2px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-amber-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between relative overflow-hidden min-h-[100px] sm:min-h-[86px] h-auto gap-2 sm:gap-0">
-          <div className="absolute right-2 sm:right-12 bottom-1 w-20 sm:w-24 h-10 pointer-events-none opacity-40 sm:opacity-50">
-            <svg viewBox="0 0 100 40" className="w-full h-full fill-none" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="waveAmberTrips" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M0 26 C 25 24, 45 36, 65 30 C 80 26, 90 18, 100 14" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M0 26 C 25 24, 45 36, 65 30 C 80 26, 90 18, 100 14 L 100 40 L 0 40 Z" fill="url(#waveAmberTrips)" />
-            </svg>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 min-w-0 w-full sm:w-auto">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-[14px] sm:rounded-[16px] bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0">
-                <IndianRupee className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[9px] sm:text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block truncate">
-                  CUSTOMER BALANCE
-                </span>
-                <span className="text-lg sm:text-2xl 2xl:text-[26px] font-black text-slate-900 font-mono tracking-tight leading-none mt-0.5 sm:mt-1 block truncate">
-                  ₹{totalPendingDues.toLocaleString("en-IN")}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 block truncate mt-0.5 sm:mt-1">
-                  Outstanding
-                </span>
-              </div>
-            </div>
-
-            <div className="sm:hidden shrink-0">
-              <div className="w-6 h-6 rounded-full bg-[#FEF3D6] text-[#D97706] flex items-center justify-center">
-                <Receipt className="w-3 h-3 stroke-[2.2]" />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex sm:flex-col items-end justify-between sm:justify-between h-full shrink-0 relative z-10 w-full sm:w-auto pt-1 sm:pt-0">
-            <div className="hidden sm:flex w-6 h-6 rounded-full bg-[#FEF3D6] text-[#D97706] items-center justify-center">
-              <Receipt className="w-3.5 h-3.5 stroke-[2.2]" />
-            </div>
-            <span
-              className={`text-[9px] sm:text-[10px] font-extrabold ${totalPendingDues === 0
-                ? "text-[#059669] bg-[#ECFDF5] border-emerald-100/70"
-                : "text-[#D97706] bg-[#FEF3D6] border-amber-200/70"
-                } px-2 sm:px-3 py-0.5 rounded-full border ml-auto sm:ml-0`}
-            >
-              {totalPendingDues === 0 ? "All cleared" : "Pending dues"}
-            </span>
-          </div>
         </div>
       </motion.div>
 
