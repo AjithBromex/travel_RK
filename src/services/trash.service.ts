@@ -12,6 +12,7 @@ import {
   limit,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase/config'
+import { FIREBASE_API_KEY, FIREBASE_PROJECT_ID } from '@/lib/firebase/env'
 import type { TrashItem } from '@/types'
 import {
   waitForAuthReady,
@@ -270,8 +271,8 @@ export async function moveToTrash(
 
   // REST API fallback for server environments or when client auth token is in exchange
   try {
-    const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3'
-    const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+    const PROJECT_ID = FIREBASE_PROJECT_ID
+    const API_KEY = FIREBASE_API_KEY
     const updateMaskParams = [
       'updateMask.fieldPaths=id',
       'updateMask.fieldPaths=originalId',
@@ -470,8 +471,8 @@ export async function getTrashItems(collectionFilter?: string): Promise<TrashIte
 
   // 5. REST API fallback for server-side SSR
   try {
-    const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3'
-    const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+    const PROJECT_ID = FIREBASE_PROJECT_ID
+    const API_KEY = FIREBASE_API_KEY
     const restUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/trash?pageSize=100${API_KEY ? `&key=${API_KEY}` : ''}`
     const restRes = await fetch(restUrl, { cache: 'no-store' })
     if (restRes.ok) {
@@ -725,8 +726,8 @@ export async function permanentDeleteFromTrash(
 
   // REST API deletion tasks (executed in parallel)
   try {
-    const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3'
-    const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+    const PROJECT_ID = FIREBASE_PROJECT_ID
+    const API_KEY = FIREBASE_API_KEY
     const baseRest = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`
 
     for (const tid of trashIdsToDelete) {

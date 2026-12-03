@@ -9,6 +9,7 @@ import {
   limit,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase/config'
+import { FIREBASE_API_KEY, FIREBASE_PROJECT_ID } from '@/lib/firebase/env'
 import type { AuditLogEntry, AuditAction } from '@/types'
 import { waitForAuthReady, getLocalData, setLocalData } from '@/lib/storage-sync'
 
@@ -149,8 +150,8 @@ export async function logAuditEvent(params: {
 
   // 3. REST API fallback
   try {
-    const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3'
-    const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+    const PROJECT_ID = FIREBASE_PROJECT_ID
+    const API_KEY = FIREBASE_API_KEY
     const updateMask = 'updateMask.fieldPaths=id&updateMask.fieldPaths=action&updateMask.fieldPaths=collectionName&updateMask.fieldPaths=recordId&updateMask.fieldPaths=userId&updateMask.fieldPaths=userEmail&updateMask.fieldPaths=userRole&updateMask.fieldPaths=timestamp&updateMask.fieldPaths=details'
     const restUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/audit_logs/${logId}${API_KEY ? `?key=${API_KEY}&${updateMask}` : `?${updateMask}`}`
     fetch(restUrl, {
@@ -210,8 +211,8 @@ export async function getAuditLogs(
 
   // 3. REST API fallback for server-side SSR
   try {
-    const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3'
-    const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+    const PROJECT_ID = FIREBASE_PROJECT_ID
+    const API_KEY = FIREBASE_API_KEY
     const restUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/audit_logs?pageSize=100${API_KEY ? `&key=${API_KEY}` : ''}`
     const restRes = await fetch(restUrl, { cache: 'no-store' })
     if (restRes.ok) {

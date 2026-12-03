@@ -4,9 +4,10 @@
 
 import type { BackupRecord, BackupPayload } from '@/types'
 import { deleteFirebaseAuthUser, updateFirebaseAuthPassword } from './admin-sdk'
+import { FIREBASE_API_KEY, FIREBASE_PROJECT_ID } from './env'
 
-const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3'
-const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || ''
+const PROJECT_ID = FIREBASE_PROJECT_ID
+const API_KEY = FIREBASE_API_KEY
 
 let cachedAdminToken: string | null = null
 let tokenExpiresAt = 0

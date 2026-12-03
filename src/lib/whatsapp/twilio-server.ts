@@ -3,6 +3,7 @@
 
 import { createHmac } from 'crypto';
 import { getAdminToken } from '@/lib/firebase/server-admin';
+import { FIREBASE_PROJECT_ID } from '@/lib/firebase/env';
 import type { WhatsAppNotificationRecord, WhatsAppNotificationStatus } from '@/types';
 import {
   formatWhatsAppRecipient,
@@ -13,7 +14,7 @@ import {
   REMINDER_TYPE_ADMIN_5DAY,
 } from './trip-reminder-logic';
 
-const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3';
+const PROJECT_ID = FIREBASE_PROJECT_ID;
 
 export interface TwilioConfig {
   accountSid: string;

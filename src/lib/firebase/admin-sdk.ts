@@ -1,7 +1,6 @@
-const PROJECT_ID =
-  process.env.FIREBASE_ADMIN_PROJECT_ID ||
-  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
-  'rk-travels-1f4f3'
+import { FIREBASE_PROJECT_ID } from './env'
+
+const PROJECT_ID = FIREBASE_PROJECT_ID
 
 function parseServiceAccountFromEnv(): Record<string, any> | null {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim()

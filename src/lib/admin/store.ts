@@ -7,9 +7,10 @@ import {
   unrevokeUserAccess,
 } from '@/lib/firebase/server-admin';
 import { deleteFirebaseAuthUser } from '@/lib/firebase/admin-sdk';
+import { FIREBASE_API_KEY, FIREBASE_PROJECT_ID } from '@/lib/firebase/env';
 
-const PROJECT_ID = process.env.FIREBASE_ADMIN_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3';
-const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+const PROJECT_ID = FIREBASE_PROJECT_ID;
+const API_KEY = FIREBASE_API_KEY;
 
 async function getAdminHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
   const headers: Record<string, string> = { ...extra };
