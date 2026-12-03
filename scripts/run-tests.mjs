@@ -1784,6 +1784,41 @@ test('Deleted User Guard: new person can re-register deleted email with new UID 
   assert.strictEqual(newUserCheck.allowed, true);
 });
 
+test('Deleted User Guard: alias registration issues alias only when no active user holds email', () => {
+  function checkAliasEligibility(usersDocs, email, username) {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanUser = username.trim().toUpperCase();
+    const activeConflict = usersDocs.some(
+      (d) =>
+        !d.isDeleted &&
+        d.isActive !== false &&
+        (String(d.email || '').toLowerCase() === cleanEmail ||
+          String(d.userId || '').toUpperCase() === cleanUser)
+    );
+    return !activeConflict;
+  }
+
+  // Old KUTTAN is deleted -> alias allowed for new KUTTAN registration
+  assert.strictEqual(
+    checkAliasEligibility(
+      [{ id: 'old_uid', email: 'kuttan@gmail.com', userId: 'KUTTAN', isDeleted: true, isActive: true }],
+      'kuttan@gmail.com',
+      'KUTTAN'
+    ),
+    true
+  );
+
+  // Active JAGAN exists -> alias NOT allowed (blocks duplicate active registration)
+  assert.strictEqual(
+    checkAliasEligibility(
+      [{ id: 'jagan_uid', email: 'jagan@gmail.com', userId: 'JAGAN', isDeleted: false, isActive: true }],
+      'jagan@gmail.com',
+      'JAGAN'
+    ),
+    false
+  );
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

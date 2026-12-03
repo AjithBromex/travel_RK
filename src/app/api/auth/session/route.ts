@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifyUserAccessServer } from "@/lib/firebase/server-admin";
+import {
+  verifyUserAccessServer,
+  resolveActiveLoginEmailServer,
+  checkEmailForAliasRegistrationServer,
+} from "@/lib/firebase/server-admin";
 
 export async function POST(req: NextRequest) {
   try {
@@ -43,6 +47,30 @@ export async function POST(req: NextRequest) {
     return res;
   } catch {
     return NextResponse.json({ error: "Failed to set session" }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const { action, identifier, email, username } = body;
+
+    if (action === "resolve_login") {
+      const resolved = await resolveActiveLoginEmailServer(String(identifier || ""));
+      return NextResponse.json(resolved);
+    }
+
+    if (action === "check_registration") {
+      const result = await checkEmailForAliasRegistrationServer({
+        email: String(email || ""),
+        username: username ? String(username) : undefined,
+      });
+      return NextResponse.json(result);
+    }
+
+    return NextResponse.json({ error: "Unknown auth action" }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "Auth resolution failed" }, { status: 500 });
   }
 }
 

@@ -637,9 +637,15 @@ export async function deleteRow(
       )
         .trim()
         .toLowerCase();
+      const targetAuthEmail = String(existingUserDocData.authEmail || '')
+        .trim()
+        .toLowerCase();
 
       await revokeUserAccess({ uid: id, email: targetEmail });
-      await deleteFirebaseAuthUser({ uid: id, email: targetEmail }).catch((err) => {
+      if (targetAuthEmail && targetAuthEmail !== targetEmail) {
+        await revokeUserAccess({ uid: id, email: targetAuthEmail });
+      }
+      await deleteFirebaseAuthUser({ uid: id, email: targetAuthEmail || targetEmail }).catch((err) => {
         console.warn('[AdminStore] Firebase Auth deletion warning:', err);
       });
 

@@ -75,22 +75,56 @@ export async function clearSessionCookie() {
 }
 
 /**
- * Normalizes input: if user entered a username instead of email,
- * checks Firestore users collection or constructs user email.
+ * Normalizes input: resolves username or display email via server session resolver
+ * (which maps re-registered accounts to their active Firebase Auth alias) or falls back.
  */
 async function resolveLoginEmail(identifier: string): Promise<string> {
   const trimmed = identifier.trim()
+  const fallback = trimmed.includes('@')
+    ? trimmed.toLowerCase()
+    : `${trimmed.toLowerCase()}@gmail.com`
+
+  if (typeof window !== 'undefined') {
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 1800)
+      const res = await fetch('/api/auth/session', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'resolve_login', identifier: trimmed }),
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timer))
+
+      if (res.ok) {
+        const data = await res.json().catch(() => null)
+        if (data?.found && data?.authEmail) {
+          return String(data.authEmail).trim().toLowerCase()
+        }
+        if (data?.revoked) {
+          throw createDisabledAccountError(
+            'This account has been deleted or disabled by the administrator.'
+          )
+        }
+      }
+    } catch (err: any) {
+      if (err?.code === 'auth/user-disabled') {
+        throw err
+      }
+    }
+  }
+
   if (trimmed.includes('@')) {
     return trimmed
   }
-
-  const fallback = `${trimmed.toLowerCase()}@gmail.com`
 
   try {
     // Quick race with 350ms timeout to avoid hanging unauthenticated Firestore permissions
     const lookupPromise = findUserByUsername(trimmed)
     const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 350))
     const profile = await Promise.race([lookupPromise, timeoutPromise])
+    if (profile?.authEmail) {
+      return profile.authEmail
+    }
     if (profile?.email) {
       return profile.email
     }
@@ -181,7 +215,34 @@ export async function signUpUser(
   activeAuthTransitions++
   try {
     const normalizedEmail = email.trim().toLowerCase()
-    const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password)
+    const cleanUserId = (username || displayName || normalizedEmail.split('@')[0]).toUpperCase()
+    let credential
+
+    try {
+      credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password)
+    } catch (signupErr: unknown) {
+      const code = (signupErr as { code?: string })?.code
+      if (code === 'auth/email-already-in-use' && typeof window !== 'undefined') {
+        const checkRes = await fetch('/api/auth/session', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'check_registration',
+            email: normalizedEmail,
+            username: cleanUserId,
+          }),
+        }).catch(() => null)
+
+        const checkData = checkRes && checkRes.ok ? await checkRes.json().catch(() => null) : null
+        if (checkData?.canRegisterWithAlias && checkData?.aliasEmail) {
+          credential = await createUserWithEmailAndPassword(auth, checkData.aliasEmail, password)
+        } else {
+          throw signupErr
+        }
+      } else {
+        throw signupErr
+      }
+    }
 
     // Initialize session first with isRegistration=true so server clears any prior email-level
     // revocation from a previously deleted user while keeping the old UID revoked.
@@ -199,10 +260,9 @@ export async function signUpUser(
       await updateProfile(credential.user, { displayName })
     }
 
-    const cleanUserId = (username || displayName || normalizedEmail.split('@')[0]).toUpperCase()
-
     const profile = await createUserProfile(credential.user.uid, {
-      email: credential.user.email || normalizedEmail,
+      email: normalizedEmail,
+      authEmail: credential.user.email || normalizedEmail,
       displayName,
       role: role || 'staff',
       userId: cleanUserId,

@@ -221,6 +221,7 @@ export type UserRole = 'admin' | 'manager' | 'staff'
 export interface UserProfile extends SoftDeleteMetadata {
   uid: string
   email: string
+  authEmail?: string
   displayName: string
   role: UserRole
   phone?: string

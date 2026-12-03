@@ -86,6 +86,7 @@ export async function createUserProfile(
   const newProfile: UserProfile = {
     uid,
     email,
+    ...(profile.authEmail ? { authEmail: String(profile.authEmail).trim().toLowerCase() } : {}),
     displayName: profile.displayName || cleanUserId || 'User',
     role,
     userId: cleanUserId,
@@ -348,6 +349,7 @@ export async function deleteUserProfile(uid: string, emailHint?: string): Promis
   markAsDeleted('users', uid)
   const now = new Date().toISOString()
   let resolvedEmail = String(emailHint || '').trim().toLowerCase()
+  let resolvedAuthEmail = ''
 
   try {
     const snap = await getDoc(doc(db, COLLECTION, uid))
@@ -355,6 +357,9 @@ export async function deleteUserProfile(uid: string, emailHint?: string): Promis
       const data = snap.data() as Partial<UserProfile>
       if (!resolvedEmail && data.email) {
         resolvedEmail = String(data.email).trim().toLowerCase()
+      }
+      if (data.authEmail) {
+        resolvedAuthEmail = String(data.authEmail).trim().toLowerCase()
       }
       await updateDoc(doc(db, COLLECTION, uid), {
         isDeleted: true,
@@ -387,7 +392,8 @@ export async function deleteUserProfile(uid: string, emailHint?: string): Promis
     const rawUid = uid.trim()
     const normalizedUid = rawUid.toLowerCase()
     const revokeUpdate: Record<string, unknown> = { updatedAt: now }
-    if (resolvedEmail) revokeUpdate.emails = arrayUnion(resolvedEmail)
+    const emailsToRevoke = Array.from(new Set([resolvedEmail, resolvedAuthEmail].filter(Boolean)))
+    if (emailsToRevoke.length > 0) revokeUpdate.emails = arrayUnion(...emailsToRevoke)
     if (rawUid && normalizedUid && rawUid !== normalizedUid) {
       revokeUpdate.uids = arrayUnion(rawUid, normalizedUid)
     } else if (rawUid) {

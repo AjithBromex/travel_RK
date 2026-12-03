@@ -373,6 +373,117 @@ export async function verifyUserAccessServer(params: {
 }
 
 /**
+ * Resolves a username or display email to the active Firebase Auth login email (`authEmail || email`).
+ * Returns null if no active directory override is found or if admin token is unavailable.
+ */
+export async function resolveActiveLoginEmailServer(identifier: string): Promise<{
+  found: boolean
+  authEmail?: string
+  revoked?: boolean
+}> {
+  const raw = String(identifier || '').trim()
+  if (!raw) return { found: false }
+
+  const lower = raw.toLowerCase()
+  const cleanEmail = lower.includes('@') ? lower : `${lower}@gmail.com`
+  const cleanUser = lower.replace(/@gmail\.com$/i, '').replace(/@.*$/, '').toUpperCase()
+
+  try {
+    const usersListRes = await firestoreRest('users?pageSize=300', 'GET')
+    if (usersListRes.status !== 200) return { found: false }
+
+    const docs = Array.isArray(usersListRes.data?.documents) ? usersListRes.data.documents : []
+    let foundDisabled = false
+
+    for (const d of docs) {
+      const f = d.fields || {}
+      const docEmail = String(f.email?.stringValue || '').trim().toLowerCase()
+      const docAuthEmail = String(f.authEmail?.stringValue || '').trim().toLowerCase()
+      const docUserId = String(f.userId?.stringValue || '').trim().toUpperCase()
+      const isDocDeleted = f.isDeleted?.booleanValue === true
+      const isDocBlocked = f.isActive?.booleanValue === false
+
+      const matches =
+        docEmail === cleanEmail ||
+        docAuthEmail === cleanEmail ||
+        (Boolean(cleanUser) && docUserId === cleanUser)
+
+      if (matches) {
+        if (isDocDeleted || isDocBlocked) {
+          foundDisabled = true
+          continue
+        }
+        return {
+          found: true,
+          authEmail: docAuthEmail || docEmail || cleanEmail,
+        }
+      }
+    }
+
+    if (foundDisabled) {
+      return { found: false, revoked: true }
+    }
+  } catch (err) {
+    console.warn('[ServerAdmin] resolveActiveLoginEmailServer notice:', err)
+  }
+
+  return { found: false }
+}
+
+/**
+ * Checks whether an email that returned auth/email-already-in-use belongs to an active user
+ * or a deleted user. If no active user holds that email, issues a clean Firebase Auth alias
+ * so a new person can register with the same display Gmail/username.
+ */
+export async function checkEmailForAliasRegistrationServer(params: {
+  email: string
+  username?: string
+}): Promise<{ canRegisterWithAlias: boolean; activeExists: boolean; aliasEmail?: string }> {
+  const cleanEmail = String(params.email || '').trim().toLowerCase()
+  const cleanUser = String(params.username || '').trim().toUpperCase()
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { canRegisterWithAlias: false, activeExists: false }
+  }
+
+  try {
+    const usersListRes = await firestoreRest('users?pageSize=300', 'GET')
+    if (usersListRes.status !== 200) {
+      return { canRegisterWithAlias: false, activeExists: false }
+    }
+
+    const docs = Array.isArray(usersListRes.data?.documents) ? usersListRes.data.documents : []
+    for (const d of docs) {
+      const f = d.fields || {}
+      const docEmail = String(f.email?.stringValue || '').trim().toLowerCase()
+      const docUserId = String(f.userId?.stringValue || '').trim().toUpperCase()
+      const isDocDeleted = f.isDeleted?.booleanValue === true
+      const isDocBlocked = f.isActive?.booleanValue === false
+
+      if (!isDocDeleted && !isDocBlocked) {
+        if (docEmail === cleanEmail || (Boolean(cleanUser) && docUserId === cleanUser)) {
+          return { canRegisterWithAlias: false, activeExists: true }
+        }
+      }
+    }
+
+    // No active user holds this email/username -> deleted in directory, safe to issue fresh auth alias
+    const [localPart, domainPart] = cleanEmail.split('@')
+    const baseLocal = localPart.split('+')[0]
+    const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
+    const aliasEmail = `${baseLocal}+${suffix}@${domainPart}`
+
+    return {
+      canRegisterWithAlias: true,
+      activeExists: false,
+      aliasEmail,
+    }
+  } catch (err) {
+    console.warn('[ServerAdmin] checkEmailForAliasRegistrationServer notice:', err)
+    return { canRegisterWithAlias: false, activeExists: false }
+  }
+}
+
+/**
  * Deletes a backup snapshot and all its chunk subcollection documents directly from Firestore.
  */
 export async function deleteAdminBackup(backupId: string): Promise<{ ok: boolean; deletedChunks: number }> {
