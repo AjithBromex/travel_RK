@@ -175,16 +175,16 @@ export async function middleware(req: NextRequest) {
   // Root redirect
   if (pathname === '/') {
     const url = req.nextUrl.clone();
-    url.pathname = isLoggedIn ? '/travel' : '/login';
+    url.pathname = isLoggedIn ? '/travel/trips' : '/login';
     return withSecurityHeaders(NextResponse.redirect(url));
   }
 
-  // If already logged in and visiting /login -> send to /travel, unless ?switch=true is provided
+  // If already logged in and visiting /login -> send to /travel/trips, unless ?switch=true is provided
   if (isLoginPage) {
     const isSwitch = req.nextUrl.searchParams.get('switch') === 'true';
     if (isLoggedIn && !isSwitch) {
       const url = req.nextUrl.clone();
-      url.pathname = '/travel';
+      url.pathname = '/travel/trips';
       return withSecurityHeaders(NextResponse.redirect(url));
     }
     return withSecurityHeaders(NextResponse.next());

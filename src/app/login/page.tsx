@@ -51,7 +51,14 @@ function LoginForm() {
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/travel";
+  const callbackUrl = searchParams.get("callbackUrl") || "/travel/trips";
+  const resolvedDestination =
+    callbackUrl.startsWith("/travel") &&
+    callbackUrl !== "/travel" &&
+    !callbackUrl.startsWith("/travel/cashbook") &&
+    !callbackUrl.startsWith("/travel/reports")
+      ? callbackUrl
+      : "/travel/trips";
 
   useEffect(() => {
     if (isSwitch) {
@@ -61,12 +68,9 @@ function LoginForm() {
 
     // Auto-redirect if already authenticated and not currently processing a form submission
     if (user && !loading) {
-      const destination = callbackUrl.startsWith("/travel")
-        ? callbackUrl
-        : "/travel";
-      window.location.replace(destination);
+      window.location.replace(resolvedDestination);
     }
-  }, [user, loading, callbackUrl, isSwitch, signOut]);
+  }, [user, loading, resolvedDestination, isSwitch, signOut]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,10 +93,7 @@ function LoginForm() {
         localStorage.setItem("rk_login_username", cleanUsername);
       }
       await signIn(cleanUsername, password);
-      const destination = callbackUrl.startsWith("/travel")
-        ? callbackUrl
-        : "/travel";
-      window.location.replace(destination);
+      window.location.replace(resolvedDestination);
     } catch (err: unknown) {
       console.error("Login error:", err);
       setError(getFriendlyAuthErrorMessage(err));
@@ -131,10 +132,7 @@ function LoginForm() {
         }
       }
 
-      const destination = callbackUrl.startsWith("/travel")
-        ? callbackUrl
-        : "/travel";
-      window.location.replace(destination);
+      window.location.replace(resolvedDestination);
     } catch (err: unknown) {
       console.error("Registration error:", err);
       setError(getFriendlyAuthErrorMessage(err));

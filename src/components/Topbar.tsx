@@ -42,25 +42,19 @@ interface TopbarProps {
 }
 
 const navLinks = [
-  { name: "Dashboard", href: "/travel" },
-  { name: "Fleet & Vehicles", href: "/travel/vehicles" },
   { name: "Trips", href: "/travel/trips" },
+  { name: "Fleet & Vehicles", href: "/travel/vehicles" },
   { name: "Payments", href: "/travel/payments" },
   { name: "Expenses", href: "/travel/expenses" },
-  { name: "Cash Book", href: "/travel/cashbook" },
-  { name: "Reports", href: "/travel/reports" },
   { name: "Reminders", href: "/travel/reminders" },
   { name: "Settings", href: "/travel/settings" },
 ];
 
 const searchableSections = [
-  { name: "Dashboard", href: "/travel", desc: "Operations Hub & Performance Overview", icon: FileText, keywords: ["home", "metrics", "stats", "overview"] },
-  { name: "Fleet & Vehicles", href: "/travel/vehicles", desc: "Fleet directory, maintenance & vehicle docs", icon: Bus, keywords: ["cars", "buses", "tempo", "traveller", "fleet", "service", "km"] },
   { name: "Trips & Bookings", href: "/travel/trips", desc: "Trip dispatches, route bookings & settlements", icon: MapPin, keywords: ["trips", "routes", "bookings", "dispatch", "customers", "fare"] },
+  { name: "Fleet & Vehicles", href: "/travel/vehicles", desc: "Fleet directory, maintenance & vehicle docs", icon: Bus, keywords: ["cars", "buses", "tempo", "traveller", "fleet", "service", "km"] },
   { name: "Payments Ledger", href: "/travel/payments", desc: "Customer collections, driver payouts & receipts", icon: FileText, keywords: ["payments", "receipts", "settlements", "inflow", "payouts", "driver dues"] },
   { name: "Operating Expenses", href: "/travel/expenses", desc: "Fuel, toll charges, food & fleet upkeep", icon: FileText, keywords: ["expenses", "fuel", "diesel", "tolls", "food", "maintenance"] },
-  { name: "Cash Book", href: "/travel/cashbook", desc: "Daily cash daybook, inflow/outflow ledger", icon: FileText, keywords: ["cash", "book", "cashbook", "ledger", "petty cash", "balance"] },
-  { name: "Reports & Analytics", href: "/travel/reports", desc: "Financial statements, profit margins & corridor analysis", icon: FileText, keywords: ["reports", "profit", "revenue", "financial", "margin", "p&l"] },
   { name: "Reminders & Compliance", href: "/travel/reminders", desc: "Insurance, permit, tax & maintenance alerts", icon: Calendar, keywords: ["reminders", "insurance", "fitness", "pollution", "tax", "permit", "compliance"] },
   { name: "Agency Settings", href: "/travel/settings", desc: "Agency profile, rate card, security & team preferences", icon: Settings, keywords: ["settings", "profile", "password", "agency", "security", "preferences"] },
 ];
@@ -319,7 +313,7 @@ export default function Topbar({ onToggleMobileSidebar }: TopbarProps) {
             </button>
 
             <Link
-              href="/travel"
+              href="/travel/trips"
               className={`inline-flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full border transition-all hover:scale-[1.01] active:scale-[0.99] select-none shrink-0 backdrop-blur-md ${
                 scrolled
                   ? "bg-white/95 border-slate-300/90 shadow-[0_6px_20px_rgba(15,23,42,0.08)]"

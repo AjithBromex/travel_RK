@@ -25,7 +25,6 @@ import {
   Sliders,
   Bus,
   Activity,
-  ArrowRight,
   TrendingUp,
   Receipt,
   Bell,
@@ -445,15 +444,6 @@ export default function SettingsClient({
                   </p>
                 </div>
               </div>
-
-              {/* View Dashboard Quick Link */}
-              <Link
-                href="/travel"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EBF3FE] hover:bg-blue-100 text-[#1A68F8] font-bold text-xs transition-colors cursor-pointer shadow-2xs"
-              >
-                <span>Live Dashboard</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
             </div>
 
             {/* 4 Interactive KPI Cards Grid */}

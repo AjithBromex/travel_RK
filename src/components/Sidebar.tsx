@@ -5,17 +5,12 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  LayoutDashboard,
   Bus,
   Car,
   Wallet,
   Receipt,
-  BookOpen,
-  BarChart3,
   Bell,
   Settings,
-  ChevronLeft,
-  ChevronRight,
   X,
   ShieldCheck,
 } from "lucide-react";
@@ -28,13 +23,10 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { name: "Dashboard", href: "/travel", icon: LayoutDashboard },
   { name: "Trips", href: "/travel/trips", icon: Bus },
   { name: "Vehicles", href: "/travel/vehicles", icon: Car },
   { name: "Payments", href: "/travel/payments", icon: Wallet },
   { name: "Expenses", href: "/travel/expenses", icon: Receipt },
-  { name: "Cash Book", href: "/travel/cashbook", icon: BookOpen },
-  { name: "Reports", href: "/travel/reports", icon: BarChart3 },
   { name: "Reminders", href: "/travel/reminders", icon: Bell },
   { name: "Settings", href: "/travel/settings", icon: Settings },
 ];

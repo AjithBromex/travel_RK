@@ -12,7 +12,6 @@ import {
   MoreHorizontal,
   Receipt,
   BookOpen,
-  BarChart3,
   Bell,
   Users,
   ShieldCheck,
@@ -34,10 +33,10 @@ export default function MobileBottomNav({ isAdmin = false }: { isAdmin?: boolean
 
   // Primary 4 Tabs shown in the Bottom Bar
   const primaryUserTabs = [
-    { name: "Dashboard", href: "/travel", icon: LayoutDashboard },
-    { name: "Fleet", href: "/travel/vehicles", icon: Bus },
     { name: "Trips", href: "/travel/trips", icon: MapPin },
+    { name: "Fleet", href: "/travel/vehicles", icon: Bus },
     { name: "Payments", href: "/travel/payments", icon: CreditCard },
+    { name: "Expenses", href: "/travel/expenses", icon: Receipt },
   ];
 
   const primaryAdminTabs = [
@@ -49,9 +48,6 @@ export default function MobileBottomNav({ isAdmin = false }: { isAdmin?: boolean
 
   // Secondary pages accessible via the 5th "More" tab
   const moreUserPages = [
-    { name: "Expenses", href: "/travel/expenses", icon: Receipt, desc: "Fuel, maintenance & operating costs" },
-    { name: "Cash Book", href: "/travel/cashbook", icon: BookOpen, desc: "Daily cash ledger & receipts" },
-    { name: "Reports", href: "/travel/reports", icon: BarChart3, desc: "Financial summary & trip analysis" },
     { name: "Reminders", href: "/travel/reminders", icon: Bell, desc: "Vehicle compliance & alerts" },
     { name: "Settings", href: "/travel/settings", icon: Settings, desc: "Agency preferences & credentials" },
   ];
