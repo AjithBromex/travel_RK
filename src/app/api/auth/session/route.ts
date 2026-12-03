@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { verifyUserAccessServer } from "@/lib/firebase/server-admin";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,6 +12,22 @@ export async function POST(req: NextRequest) {
         { error: "Authentication credentials or user identification required to initialize session." },
         { status: 400 }
       );
+    }
+
+    // Verify user is active and has NOT been deleted, blocked, or revoked by admin
+    const access = await verifyUserAccessServer({ uid, email, idToken });
+    if (!access.allowed) {
+      const deniedRes = NextResponse.json(
+        { error: access.reason || "This account has been deleted or disabled by the administrator." },
+        { status: 403 }
+      );
+      deniedRes.cookies.set("firebase_auth", "", {
+        path: "/",
+        maxAge: 0,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      });
+      return deniedRes;
     }
 
     const res = NextResponse.json({ ok: true });
@@ -29,7 +46,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE() {
   try {
     const res = NextResponse.json({ ok: true });
     res.cookies.set("firebase_auth", "", {

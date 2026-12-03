@@ -557,6 +557,7 @@ export async function restoreFromTrash(
   const restoredPayload = {
     ...data,
     isDeleted: false,
+    ...(originalCollection === 'users' ? { isActive: true } : {}),
     deletedAt: null,
     deletedBy: null,
     deletionReason: null,

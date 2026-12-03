@@ -3,7 +3,7 @@ import {
   getDoc,
   setDoc,
   updateDoc,
-  deleteDoc,
+  arrayUnion,
   collection,
   query,
   where,
@@ -81,7 +81,7 @@ export async function createUserProfile(
   const now = new Date().toISOString()
   const role = profile.role || 'staff'
   const cleanUserId = (profile.userId || profile.displayName || profile.email?.split('@')[0] || '').toUpperCase()
-  const rawEmail = String(profile.email || '').trim()
+  const rawEmail = String(profile.email || '').trim().toLowerCase()
   const email = rawEmail || (cleanUserId ? `${cleanUserId.toLowerCase()}@gmail.com` : '')
   const newProfile: UserProfile = {
     uid,
@@ -90,6 +90,7 @@ export async function createUserProfile(
     role,
     userId: cleanUserId,
     isActive: profile.isActive !== undefined ? profile.isActive : true,
+    isDeleted: false,
     phone: profile.phone || '',
     createdAt: now,
     updatedAt: now,
@@ -137,11 +138,14 @@ export async function findUserByUsername(username: string): Promise<UserProfile 
     const q = query(
       collection(db, COLLECTION),
       where('userId', '==', upper),
-      limit(1)
+      limit(5)
     )
     const snap = await getDocs(q)
-    if (!snap.empty) {
-      return snap.docs[0].data() as UserProfile
+    for (const d of snap.docs) {
+      const data = d.data() as UserProfile
+      if (!data.isDeleted && data.isActive !== false) {
+        return data
+      }
     }
     return null
   } catch (err) {
@@ -185,10 +189,203 @@ export async function getAllUsers(): Promise<UserProfile[]> {
   }
 }
 
-export async function deleteUserProfile(uid: string): Promise<void> {
-  markAsDeleted('users', uid)
+export interface UserAccessCheckResult {
+  allowed: boolean
+  reason?: string
+  profile: UserProfile | null
+}
+
+/**
+ * Verifies whether a signed-in Firebase Auth user is active and authorized to access the portal.
+ * Blocks users who have been deleted, moved to Trash, blocked, or removed from the Users Directory.
+ */
+export async function checkUserAccountAccess(
+  uid: string,
+  email?: string | null
+): Promise<UserAccessCheckResult> {
+  const cleanEmail = String(email || '').trim().toLowerCase()
+  const normalizedUid = String(uid || '').trim().toLowerCase()
+  const isBuiltInAdmin = cleanEmail === 'admin@gmail.com'
+
   try {
-    await moveToTrash('users', uid, 'User profile deleted')
+    // 1. Check revoked_users registry in settings
+    try {
+      const revokedSnap = await getDoc(doc(db, 'settings', 'revoked_users'))
+      if (revokedSnap.exists()) {
+        const revokedData = revokedSnap.data() || {}
+        const revokedEmails: string[] = Array.isArray(revokedData.emails)
+          ? revokedData.emails.map((e: unknown) => String(e).trim().toLowerCase())
+          : []
+        const revokedUids: string[] = Array.isArray(revokedData.uids)
+          ? revokedData.uids.map((u: unknown) => String(u).trim().toLowerCase())
+          : []
+
+        if (
+          (normalizedUid && revokedUids.includes(normalizedUid)) ||
+          (cleanEmail && revokedEmails.includes(cleanEmail))
+        ) {
+          return {
+            allowed: false,
+            reason: 'This account has been deleted or disabled by the administrator.',
+            profile: null,
+          }
+        }
+      }
+    } catch {}
+
+    // 2. Check if user is sitting in Trash
+    try {
+      const [trashA, trashB] = await Promise.all([
+        getDoc(doc(db, 'trash', `users_${uid}`)),
+        getDoc(doc(db, 'trash', `trash_users_${uid}`)),
+      ])
+      const trashDoc = trashA.exists() ? trashA.data() : trashB.exists() ? trashB.data() : null
+      if (trashDoc && trashDoc.restored !== true && trashDoc.isDeleted !== false) {
+        return {
+          allowed: false,
+          reason: 'This account has been deleted by the administrator.',
+          profile: null,
+        }
+      }
+    } catch {}
+
+    // 3. Check user profile by UID and scan users collection for matching email
+    const [directSnap, allUsersSnap] = await Promise.all([
+      getDoc(doc(db, COLLECTION, uid)),
+      getDocs(collection(db, COLLECTION)),
+    ])
+
+    let directProfile: UserProfile | null = null
+    if (directSnap.exists()) {
+      directProfile = { uid: directSnap.id, ...(directSnap.data() as Omit<UserProfile, 'uid'>) } as UserProfile
+      if (directProfile.isDeleted || directProfile.isActive === false) {
+        return {
+          allowed: false,
+          reason: 'This account has been deleted or blocked by the administrator.',
+          profile: null,
+        }
+      }
+    }
+
+    let matchingActiveDoc: UserProfile | null = null
+    for (const d of allUsersSnap.docs) {
+      const data = d.data() as Partial<UserProfile>
+      const docEmail = String(data.email || '').trim().toLowerCase()
+      const docUserId = String(data.userId || '').trim().toLowerCase()
+      const matchesEmail =
+        Boolean(cleanEmail) &&
+        (docEmail === cleanEmail || (Boolean(docUserId) && `${docUserId}@gmail.com` === cleanEmail))
+
+      if (d.id === uid || matchesEmail) {
+        if (data.isDeleted || data.isActive === false) {
+          return {
+            allowed: false,
+            reason: 'This account has been deleted or blocked by the administrator.',
+            profile: null,
+          }
+        }
+        if (!matchingActiveDoc) {
+          matchingActiveDoc = { uid: d.id, ...data } as UserProfile
+        }
+      }
+    }
+
+    if (directProfile) {
+      return { allowed: true, profile: directProfile }
+    }
+
+    if (matchingActiveDoc) {
+      // Admin pre-created user (e.g. usr_...) logging in for the first time with Firebase Auth
+      const linked = await createUserProfile(uid, {
+        email: cleanEmail || matchingActiveDoc.email,
+        displayName: matchingActiveDoc.displayName,
+        role: matchingActiveDoc.role || 'staff',
+        userId: matchingActiveDoc.userId,
+        phone: matchingActiveDoc.phone,
+        isActive: true,
+      })
+      return { allowed: true, profile: linked }
+    }
+
+    if (isBuiltInAdmin) {
+      const adminProfile = await createUserProfile(uid, {
+        email: cleanEmail,
+        displayName: 'ADMIN',
+        role: 'admin',
+        userId: 'ADMIN',
+        isActive: true,
+      })
+      return { allowed: true, profile: adminProfile }
+    }
+
+    // No active profile exists in Users Directory (deleted permanently or never authorized)
+    return {
+      allowed: false,
+      reason: 'This account has been removed from the Users Directory. Please contact the administrator.',
+      profile: null,
+    }
+  } catch (err) {
+    console.warn(`[Users] Account access verification error for ${uid}:`, err)
+    // Fall back to direct profile read if collection scan failed; server /api/auth/session also enforces check
+    const profile = await getUserProfile(uid)
+    if (profile && (profile.isDeleted || profile.isActive === false)) {
+      return {
+        allowed: false,
+        reason: 'This account has been deleted or blocked by the administrator.',
+        profile: null,
+      }
+    }
+    return { allowed: true, profile }
+  }
+}
+
+export async function deleteUserProfile(uid: string, emailHint?: string): Promise<void> {
+  markAsDeleted('users', uid)
+  const now = new Date().toISOString()
+  let resolvedEmail = String(emailHint || '').trim().toLowerCase()
+
+  try {
+    const snap = await getDoc(doc(db, COLLECTION, uid))
+    if (snap.exists()) {
+      const data = snap.data() as Partial<UserProfile>
+      if (!resolvedEmail && data.email) {
+        resolvedEmail = String(data.email).trim().toLowerCase()
+      }
+      await updateDoc(doc(db, COLLECTION, uid), {
+        isDeleted: true,
+        isActive: false,
+        deletedAt: now,
+        updatedAt: now,
+      }).catch(() => {})
+    }
+
+    // Also mark any duplicate user docs sharing the same email as deleted & inactive
+    if (resolvedEmail) {
+      const allSnap = await getDocs(collection(db, COLLECTION)).catch(() => null)
+      if (allSnap) {
+        for (const d of allSnap.docs) {
+          const dEmail = String((d.data() as Partial<UserProfile>).email || '').trim().toLowerCase()
+          if (d.id !== uid && dEmail === resolvedEmail) {
+            markAsDeleted('users', d.id)
+            await updateDoc(d.ref, {
+              isDeleted: true,
+              isActive: false,
+              deletedAt: now,
+              updatedAt: now,
+            }).catch(() => {})
+          }
+        }
+      }
+    }
+
+    // Best-effort client write to settings/revoked_users (server DELETE /api/users/[id] also writes this)
+    const normalizedUid = uid.trim().toLowerCase()
+    const revokeUpdate: Record<string, unknown> = { updatedAt: now }
+    if (resolvedEmail) revokeUpdate.emails = arrayUnion(resolvedEmail)
+    if (normalizedUid) revokeUpdate.uids = arrayUnion(normalizedUid)
+    await setDoc(doc(db, 'settings', 'revoked_users'), revokeUpdate, { merge: true }).catch(() => {})
+
+    await moveToTrash('users', uid, 'User profile deleted', undefined, resolvedEmail ? { id: uid, email: resolvedEmail } : undefined)
   } catch (err) {
     console.warn(`[Users] Error soft-deleting user profile for ${uid}:`, err)
   }

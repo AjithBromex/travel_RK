@@ -644,7 +644,7 @@ export async function deleteAdminRow(
   } else if (slug === 'reminders') {
     await deleteReminder(id);
   } else if (slug === 'users') {
-    await deleteUserProfile(id);
+    await deleteUserProfile(id, recordData?.email ? String(recordData.email) : undefined);
   } else if (slug === 'cashbook') {
     await deleteCashBookEntry(id, recordData);
   } else {

@@ -148,6 +148,20 @@ export default function TrashClient({ initialItems }: TrashClientProps) {
     setActionLoadingId(item.id)
     try {
       await restoreFromTrash(item.id)
+      if (item.originalCollection === 'users') {
+        fetch('/api/admin/trash', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'restore',
+            syncOnly: true,
+            trashId: item.id,
+            col: item.originalCollection,
+            origId: item.originalId,
+            email: item.data?.email || '',
+          }),
+        }).catch(() => {})
+      }
       setItems((prev) => prev.filter((i) => i.id !== item.id))
       setSelectedIds((prev) => {
         const next = new Set(prev)
@@ -170,7 +184,26 @@ export default function TrashClient({ initialItems }: TrashClientProps) {
     setBulkRestoreModal(false)
     try {
       const idsToRestore = Array.from(selectedIds)
+      const selectedItems = items.filter((i) => selectedIds.has(i.id))
       const res = await restoreMultipleFromTrash(idsToRestore)
+      const userItems = selectedItems.filter((i) => i.originalCollection === 'users')
+      if (userItems.length > 0) {
+        fetch('/api/admin/trash', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'restore_multiple',
+            syncOnly: true,
+            trashIds: userItems.map((i) => i.id),
+            items: userItems.map((i) => ({
+              id: i.id,
+              col: i.originalCollection,
+              origId: i.originalId,
+              email: i.data?.email || '',
+            })),
+          }),
+        }).catch(() => {})
+      }
       setItems((prev) => prev.filter((i) => !selectedIds.has(i.id)))
       setSelectedIds(new Set())
       showToast(`Successfully restored ${res.success} selected records.`)

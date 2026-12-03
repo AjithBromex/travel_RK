@@ -1669,6 +1669,87 @@ test('Payment Calculations: fractional currency rounding and zero due trips', ()
   assert.strictEqual(overPaid, 0);
 });
 
+// ─── 21. DELETED & REVOKED USER LOGIN PROTECTION ──────────────────────────────
+console.log('\n[SUITE 21: Deleted & Revoked User Login Protection]');
+
+function evaluateUserLoginAccess({ uid, email, usersDocs, revokedEmails = [], revokedUids = [], trashUserIds = [] }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const normalizedUid = String(uid || '').trim().toLowerCase();
+  const isBuiltInAdmin = cleanEmail === 'admin@gmail.com';
+
+  if (revokedUids.includes(normalizedUid) || (cleanEmail && revokedEmails.includes(cleanEmail))) {
+    return { allowed: false, reason: 'revoked' };
+  }
+  if (trashUserIds.includes(uid)) {
+    return { allowed: false, reason: 'in_trash' };
+  }
+
+  let hasActive = false;
+  for (const doc of usersDocs) {
+    const docEmail = String(doc.email || '').trim().toLowerCase();
+    const matches = doc.id === uid || (cleanEmail && docEmail === cleanEmail);
+    if (matches) {
+      if (doc.isDeleted === true || doc.isActive === false) {
+        return { allowed: false, reason: 'deleted_or_blocked' };
+      }
+      hasActive = true;
+    }
+  }
+
+  if (!hasActive && !isBuiltInAdmin) {
+    return { allowed: false, reason: 'missing_profile' };
+  }
+
+  return { allowed: true };
+}
+
+test('Deleted User Guard: soft-deleted user cannot log in', () => {
+  const res = evaluateUserLoginAccess({
+    uid: 'uid_liji',
+    email: 'liji@gmail.com',
+    usersDocs: [{ id: 'uid_liji', email: 'liji@gmail.com', isDeleted: true, isActive: false }],
+    revokedEmails: ['liji@gmail.com'],
+    revokedUids: ['uid_liji'],
+  });
+  assert.strictEqual(res.allowed, false);
+});
+
+test('Deleted User Guard: permanently purged user missing from users collection cannot log in', () => {
+  const res = evaluateUserLoginAccess({
+    uid: 'uid_liji',
+    email: 'Liji@gmail.com',
+    usersDocs: [],
+    revokedEmails: ['liji@gmail.com'],
+  });
+  assert.strictEqual(res.allowed, false);
+
+  const resWithoutRevokeList = evaluateUserLoginAccess({
+    uid: 'uid_liji',
+    email: 'liji@gmail.com',
+    usersDocs: [],
+  });
+  assert.strictEqual(resWithoutRevokeList.allowed, false);
+});
+
+test('Deleted User Guard: blocked user (isActive: false) cannot log in', () => {
+  const res = evaluateUserLoginAccess({
+    uid: 'uid_jagan',
+    email: 'jagan@gmail.com',
+    usersDocs: [{ id: 'uid_jagan', email: 'jagan@gmail.com', isDeleted: false, isActive: false }],
+  });
+  assert.strictEqual(res.allowed, false);
+});
+
+test('Deleted User Guard: active or restored user is allowed to log in', () => {
+  const res = evaluateUserLoginAccess({
+    uid: 'uid_jagan',
+    email: 'jagan@gmail.com',
+    usersDocs: [{ id: 'uid_jagan', email: 'jagan@gmail.com', isDeleted: false, isActive: true }],
+    revokedEmails: ['liji@gmail.com'],
+  });
+  assert.strictEqual(res.allowed, true);
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

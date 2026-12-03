@@ -63,9 +63,10 @@ export async function getAdminToken(): Promise<string> {
 async function firestoreRest(
   path: string,
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET',
-  body?: any
+  body?: any,
+  overrideToken?: string
 ): Promise<{ status: number; data: any }> {
-  const token = await getAdminToken()
+  const token = overrideToken || (await getAdminToken())
   const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`
 
   const headers: Record<string, string> = {
@@ -102,6 +103,210 @@ async function firestoreRest(
     clearTimeout(timeoutId)
     throw err
   }
+}
+
+function extractStringArray(fieldVal: any): string[] {
+  const values = fieldVal?.arrayValue?.values
+  if (!Array.isArray(values)) return []
+  return values
+    .map((v: any) => (typeof v?.stringValue === 'string' ? v.stringValue.trim().toLowerCase() : ''))
+    .filter(Boolean)
+}
+
+function encodeStringArray(items: string[]) {
+  return {
+    arrayValue: {
+      values: items.map((s) => ({ stringValue: s })),
+    },
+  }
+}
+
+/**
+ * Adds a user's UID and/or email to settings/revoked_users so deleted or blocked users
+ * can no longer sign in even if their Firebase Auth account still exists or Trash is emptied.
+ */
+export async function revokeUserAccess(params: { uid?: string; email?: string }): Promise<void> {
+  const uid = String(params.uid || '').trim().toLowerCase()
+  const email = String(params.email || '').trim().toLowerCase()
+  if (!uid && !email) return
+
+  try {
+    const existing = await firestoreRest('settings/revoked_users', 'GET')
+    const existingEmails = existing.status === 200 ? extractStringArray(existing.data?.fields?.emails) : []
+    const existingUids = existing.status === 200 ? extractStringArray(existing.data?.fields?.uids) : []
+
+    const nextEmails = Array.from(new Set([...existingEmails, ...(email ? [email] : [])]))
+    const nextUids = Array.from(new Set([...existingUids, ...(uid ? [uid] : [])]))
+
+    await firestoreRest(
+      'settings/revoked_users?updateMask.fieldPaths=emails&updateMask.fieldPaths=uids&updateMask.fieldPaths=updatedAt',
+      'PATCH',
+      {
+        fields: {
+          emails: encodeStringArray(nextEmails),
+          uids: encodeStringArray(nextUids),
+          updatedAt: { stringValue: new Date().toISOString() },
+        },
+      }
+    )
+  } catch (err) {
+    console.warn('[ServerAdmin] Failed to update revoked_users:', err)
+  }
+}
+
+/**
+ * Removes a user's UID and/or email from settings/revoked_users (e.g. upon Trash restore or Admin re-activation).
+ */
+export async function unrevokeUserAccess(params: { uid?: string; email?: string }): Promise<void> {
+  const uid = String(params.uid || '').trim().toLowerCase()
+  const email = String(params.email || '').trim().toLowerCase()
+  if (!uid && !email) return
+
+  try {
+    const existing = await firestoreRest('settings/revoked_users', 'GET')
+    if (existing.status !== 200) return
+
+    const existingEmails = extractStringArray(existing.data?.fields?.emails)
+    const existingUids = extractStringArray(existing.data?.fields?.uids)
+
+    const nextEmails = email ? existingEmails.filter((e) => e !== email) : existingEmails
+    const nextUids = uid ? existingUids.filter((u) => u !== uid) : existingUids
+
+    await firestoreRest(
+      'settings/revoked_users?updateMask.fieldPaths=emails&updateMask.fieldPaths=uids&updateMask.fieldPaths=updatedAt',
+      'PATCH',
+      {
+        fields: {
+          emails: encodeStringArray(nextEmails),
+          uids: encodeStringArray(nextUids),
+          updatedAt: { stringValue: new Date().toISOString() },
+        },
+      }
+    )
+  } catch (err) {
+    console.warn('[ServerAdmin] Failed to unrevoke user:', err)
+  }
+}
+
+/**
+ * Verifies server-side that a Firebase user is active and has not been deleted, blocked, or revoked.
+ */
+export async function verifyUserAccessServer(params: {
+  uid?: string
+  email?: string
+  idToken?: string
+}): Promise<{ allowed: boolean; reason?: string }> {
+  let uid = String(params.uid || '').trim()
+  let email = String(params.email || '').trim().toLowerCase()
+  const idToken = String(params.idToken || '').trim()
+
+  // 1. If idToken is provided, verify it directly with Firebase Identity Toolkit
+  if (idToken && API_KEY) {
+    try {
+      const lookupRes = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+          cache: 'no-store',
+        }
+      )
+      if (!lookupRes.ok) {
+        return { allowed: false, reason: 'Invalid or expired authentication token.' }
+      }
+      const lookupData = await lookupRes.json().catch(() => null)
+      const fbUser = lookupData?.users?.[0]
+      if (!fbUser) {
+        return { allowed: false, reason: 'User account no longer exists.' }
+      }
+      if (fbUser.disabled === true) {
+        return { allowed: false, reason: 'This account has been disabled by the administrator.' }
+      }
+      uid = fbUser.localId || uid
+      email = (fbUser.email || email).trim().toLowerCase()
+    } catch {
+      // Proceed to Firestore checks if Identity Toolkit lookup is unreachable
+    }
+  }
+
+  let token = idToken
+  try {
+    token = await getAdminToken()
+  } catch {
+    // Fall back to user's idToken (allowed read per firestore.rules)
+  }
+
+  if (!token) {
+    // Without any token to query Firestore, allow only if no credentials are available
+    return { allowed: true }
+  }
+
+  const normalizedUid = uid.toLowerCase()
+  const configuredAdminEmail = (process.env.ADMIN_USER || 'admin@gmail.com').trim().toLowerCase()
+  const isBuiltInAdmin = Boolean(email && (email === configuredAdminEmail || email === 'admin@gmail.com'))
+
+  try {
+    // 2. Check settings/revoked_users
+    const revokedRes = await firestoreRest('settings/revoked_users', 'GET', undefined, token)
+    if (revokedRes.status === 200 && revokedRes.data?.fields) {
+      const revokedEmails = extractStringArray(revokedRes.data.fields.emails)
+      const revokedUids = extractStringArray(revokedRes.data.fields.uids)
+      if (
+        (normalizedUid && revokedUids.includes(normalizedUid)) ||
+        (email && revokedEmails.includes(email))
+      ) {
+        return {
+          allowed: false,
+          reason: 'This account has been deleted or disabled by the administrator.',
+        }
+      }
+    }
+
+    // 3. Check users/{uid} and users collection for matching email
+    const usersListRes = await firestoreRest('users?pageSize=300', 'GET', undefined, token)
+    if (usersListRes.status === 200) {
+      const docs = Array.isArray(usersListRes.data?.documents) ? usersListRes.data.documents : []
+      let hasActiveMatchingDoc = false
+
+      for (const d of docs) {
+        const docId = String(d.name?.split('/').pop() || '')
+        const f = d.fields || {}
+        const docEmail = String(f.email?.stringValue || '').trim().toLowerCase()
+        const docUserId = String(f.userId?.stringValue || '').trim().toLowerCase()
+        const isDocDeleted = f.isDeleted?.booleanValue === true
+        const isDocBlocked = f.isActive?.booleanValue === false
+
+        const matchesUid = Boolean(uid && docId === uid)
+        const matchesEmail = Boolean(
+          email &&
+            (docEmail === email ||
+              (docUserId && `${docUserId}@gmail.com` === email))
+        )
+
+        if (matchesUid || matchesEmail) {
+          if (isDocDeleted || isDocBlocked) {
+            return {
+              allowed: false,
+              reason: 'This account has been deleted or blocked by the administrator.',
+            }
+          }
+          hasActiveMatchingDoc = true
+        }
+      }
+
+      if (!hasActiveMatchingDoc && !isBuiltInAdmin) {
+        return {
+          allowed: false,
+          reason: 'This account has been removed from the Users Directory. Please contact the administrator.',
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[ServerAdmin] User access check warning:', err)
+  }
+
+  return { allowed: true }
 }
 
 /**
@@ -150,6 +355,37 @@ export async function deleteAdminTrashItem(
   origCol?: string,
   origId?: string
 ): Promise<{ ok: boolean }> {
+  // If permanently deleting a user from Trash, ensure their email/UID stays revoked
+  const isUserTrash =
+    origCol === 'users' ||
+    trashId.startsWith('users_') ||
+    trashId.startsWith('trash_users_')
+
+  if (isUserTrash) {
+    let targetUid = origId || trashId.replace(/^trash_/, '').replace(/^users_/, '')
+    let targetEmail = ''
+
+    try {
+      const trashRes = await firestoreRest(`trash/${encodeURIComponent(trashId)}`, 'GET')
+      if (trashRes.status === 200 && trashRes.data?.fields) {
+        const f = trashRes.data.fields
+        targetUid = f.originalId?.stringValue || targetUid
+        targetEmail =
+          f.data?.mapValue?.fields?.email?.stringValue ||
+          f.email?.stringValue ||
+          ''
+      }
+      if (!targetEmail && targetUid) {
+        const userRes = await firestoreRest(`users/${encodeURIComponent(targetUid)}`, 'GET')
+        if (userRes.status === 200 && userRes.data?.fields) {
+          targetEmail = userRes.data.fields.email?.stringValue || ''
+        }
+      }
+    } catch {}
+
+    await revokeUserAccess({ uid: targetUid, email: targetEmail })
+  }
+
   const deletePaths = [`trash/${encodeURIComponent(trashId)}`]
   if (origCol && origId) {
     deletePaths.push(`trash/trash_${encodeURIComponent(origCol)}_${encodeURIComponent(origId)}`)
@@ -190,6 +426,10 @@ export async function emptyAdminTrash(): Promise<number> {
       if (tid) {
         const origCol = doc.fields?.originalCollection?.stringValue
         const origId = doc.fields?.originalId?.stringValue
+        if (origCol === 'users' && origId) {
+          const email = doc.fields?.data?.mapValue?.fields?.email?.stringValue || ''
+          await revokeUserAccess({ uid: origId, email })
+        }
         if (origCol && origId) {
           try {
             await firestoreRest(`${encodeURIComponent(origCol)}/${encodeURIComponent(origId)}`, 'DELETE')

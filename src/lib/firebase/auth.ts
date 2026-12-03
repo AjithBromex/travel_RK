@@ -4,34 +4,62 @@ import {
   signOut as firebaseSignOut,
   sendPasswordResetEmail,
   updateProfile,
+  deleteUser,
   User,
 } from 'firebase/auth'
 import { auth } from './config'
-import { getUserProfile, createUserProfile, updateUserProfile, findUserByUsername } from '@/services/users.service'
+import {
+  createUserProfile,
+  updateUserProfile,
+  findUserByUsername,
+  checkUserAccountAccess,
+} from '@/services/users.service'
 import type { UserProfile, UserRole } from '@/types'
 
-export async function setSessionCookie() {
-  if (typeof document !== 'undefined') {
-    // 7 days expiration
-    const maxAge = 60 * 60 * 24 * 7
-    document.cookie = `firebase_auth=true; path=/; max-age=${maxAge}; SameSite=Lax`
-    try {
-      const currentUser = auth.currentUser
-      const idToken = currentUser ? await currentUser.getIdToken().catch(() => '') : ''
-      await fetch('/api/auth/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          uid: currentUser?.uid || '',
-          email: currentUser?.email || '',
-          idToken,
-        }),
-        keepalive: true,
-      })
-    } catch {
-      // Fallback in document.cookie
+let activeAuthTransitions = 0
+
+export function isAuthTransitionInProgress(): boolean {
+  return activeAuthTransitions > 0
+}
+
+export async function setSessionCookie(): Promise<{ ok: boolean; error?: string }> {
+  if (typeof document === 'undefined') return { ok: true }
+
+  try {
+    const currentUser = auth.currentUser
+    const idToken = currentUser ? await currentUser.getIdToken().catch(() => '') : ''
+    const res = await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        uid: currentUser?.uid || '',
+        email: currentUser?.email || '',
+        idToken,
+      }),
+      keepalive: true,
+    })
+
+    if (res.status === 403 || res.status === 401) {
+      const data = await res.json().catch(() => ({}))
+      document.cookie = 'firebase_auth=; path=/; max-age=0; SameSite=Lax'
+      return {
+        ok: false,
+        error: data.error || 'This account has been deleted or disabled by the administrator.',
+      }
     }
+
+    if (res.ok) {
+      const maxAge = 60 * 60 * 24 * 7
+      document.cookie = `firebase_auth=true; path=/; max-age=${maxAge}; SameSite=Lax`
+      return { ok: true }
+    }
+  } catch {
+    // Offline/network fallback if server session endpoint is temporarily unreachable
   }
+
+  const maxAge = 60 * 60 * 24 * 7
+  document.cookie = `firebase_auth=true; path=/; max-age=${maxAge}; SameSite=Lax`
+  return { ok: true }
 }
 
 export async function clearSessionCookie() {
@@ -70,6 +98,12 @@ async function resolveLoginEmail(identifier: string): Promise<string> {
   return fallback
 }
 
+function createDisabledAccountError(message: string): Error & { code: string } {
+  const err = new Error(message) as Error & { code: string }
+  err.code = 'auth/user-disabled'
+  return err
+}
+
 /**
  * Sign in with email or username + password
  */
@@ -78,26 +112,37 @@ export async function signInUser(
   password: string
 ): Promise<{ user: User; profile: UserProfile | null }> {
   const email = await resolveLoginEmail(identifier)
-  const credential = await signInWithEmailAndPassword(auth, email, password)
-  await setSessionCookie()
+  activeAuthTransitions++
+  try {
+    const credential = await signInWithEmailAndPassword(auth, email, password)
 
-  const loginUsername = (
-    identifier.trim().replace(/@gmail\.com$/i, '').replace(/@.*$/, '') ||
-    credential.user.email?.split('@')[0] ||
-    identifier
-  ).toUpperCase()
+    // 1. Verify user is active and NOT deleted/blocked/revoked in Firestore
+    const access = await checkUserAccountAccess(credential.user.uid, credential.user.email || email)
+    if (!access.allowed || !access.profile) {
+      await firebaseSignOut(auth).catch(() => {})
+      await clearSessionCookie()
+      throw createDisabledAccountError(
+        access.reason || 'This account has been deleted or disabled by the administrator.'
+      )
+    }
 
-  // Retrieve user profile
-  let profile = await getUserProfile(credential.user.uid)
-  if (!profile) {
-    // If first-time login without a profile document, auto-provision
-    profile = await createUserProfile(credential.user.uid, {
-      email: credential.user.email || email,
-      displayName: loginUsername,
-      userId: loginUsername,
-      role: 'staff',
-    })
-  } else {
+    // 2. Verify server-side session & set auth cookie
+    const sessionRes = await setSessionCookie()
+    if (!sessionRes.ok) {
+      await firebaseSignOut(auth).catch(() => {})
+      await clearSessionCookie()
+      throw createDisabledAccountError(
+        sessionRes.error || 'This account has been deleted or disabled by the administrator.'
+      )
+    }
+
+    const profile = access.profile
+    const loginUsername = (
+      identifier.trim().replace(/@gmail\.com$/i, '').replace(/@.*$/, '') ||
+      credential.user.email?.split('@')[0] ||
+      identifier
+    ).toUpperCase()
+
     const updates: Partial<UserProfile> = {}
     if (profile.displayName !== loginUsername && loginUsername) {
       profile.displayName = loginUsername
@@ -113,9 +158,11 @@ export async function signInUser(
     if (Object.keys(updates).length > 0) {
       updateUserProfile(credential.user.uid, updates).catch(() => {})
     }
-  }
 
-  return { user: credential.user, profile }
+    return { user: credential.user, profile }
+  } finally {
+    activeAuthTransitions = Math.max(0, activeAuthTransitions - 1)
+  }
 }
 
 /**
@@ -128,23 +175,46 @@ export async function signUpUser(
   role: UserRole = 'staff',
   username?: string
 ): Promise<{ user: User; profile: UserProfile }> {
-  const credential = await createUserWithEmailAndPassword(auth, email.trim(), password)
+  activeAuthTransitions++
+  try {
+    const normalizedEmail = email.trim().toLowerCase()
+    const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password)
 
-  if (displayName) {
-    await updateProfile(credential.user, { displayName })
+    // Prevent deleted/revoked emails from re-registering unless restored/re-added by admin
+    const accessCheck = await checkUserAccountAccess(credential.user.uid, normalizedEmail)
+    if (!accessCheck.allowed && accessCheck.reason?.includes('deleted or disabled')) {
+      await deleteUser(credential.user).catch(() => {})
+      await firebaseSignOut(auth).catch(() => {})
+      await clearSessionCookie()
+      throw createDisabledAccountError(accessCheck.reason)
+    }
+
+    if (displayName) {
+      await updateProfile(credential.user, { displayName })
+    }
+
+    const cleanUserId = (username || displayName || normalizedEmail.split('@')[0]).toUpperCase()
+
+    const profile = await createUserProfile(credential.user.uid, {
+      email: credential.user.email || normalizedEmail,
+      displayName,
+      role: role || 'staff',
+      userId: cleanUserId,
+    })
+
+    const sessionRes = await setSessionCookie()
+    if (!sessionRes.ok) {
+      await firebaseSignOut(auth).catch(() => {})
+      await clearSessionCookie()
+      throw createDisabledAccountError(
+        sessionRes.error || 'This account has been deleted or disabled by the administrator.'
+      )
+    }
+
+    return { user: credential.user, profile }
+  } finally {
+    activeAuthTransitions = Math.max(0, activeAuthTransitions - 1)
   }
-
-  const cleanUserId = (username || displayName || email.split('@')[0]).toUpperCase()
-
-  const profile = await createUserProfile(credential.user.uid, {
-    email: credential.user.email || email,
-    displayName,
-    role: role || 'staff',
-    userId: cleanUserId,
-  })
-
-  setSessionCookie()
-  return { user: credential.user, profile }
 }
 
 /**
@@ -154,7 +224,7 @@ export async function signOutUser(): Promise<void> {
   try {
     await firebaseSignOut(auth)
   } finally {
-    clearSessionCookie()
+    await clearSessionCookie()
   }
 }
 
@@ -180,7 +250,7 @@ export function getFriendlyAuthErrorMessage(error: unknown): string {
     case 'auth/invalid-email':
       return 'Please enter a valid email address.'
     case 'auth/user-disabled':
-      return 'This account has been disabled. Please contact the administrator.'
+      return err?.message || 'This account has been deleted or disabled. Please contact the administrator.'
     case 'auth/too-many-requests':
       return 'Too many unsuccessful attempts. Access has been temporarily locked for security. Please try again later.'
     case 'auth/email-already-in-use':

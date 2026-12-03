@@ -11,7 +11,9 @@ import {
   emptyAdminTrash,
   deleteAdminTrashItem,
   deleteMultipleAdminTrash,
+  unrevokeUserAccess,
 } from '@/lib/firebase/server-admin'
+import { invalidateAdminStoreCache } from '@/lib/admin/store'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,12 +46,29 @@ export async function POST(req: NextRequest) {
     const { action, trashId, trashIds, user } = body
 
     if (action === 'restore' && trashId) {
-      await restoreFromTrash(trashId, user)
+      if (!body.syncOnly) {
+        await restoreFromTrash(trashId, user)
+      }
+      if (body.col === 'users' || String(trashId).startsWith('users_') || String(trashId).startsWith('trash_users_')) {
+        await unrevokeUserAccess({
+          uid: body.origId || String(trashId).replace(/^trash_/, '').replace(/^users_/, ''),
+          email: body.email,
+        })
+        invalidateAdminStoreCache('users')
+      }
       return NextResponse.json({ ok: true, message: 'Record restored successfully' })
     }
 
     if (action === 'restore_multiple' && Array.isArray(trashIds)) {
-      const res = await restoreMultipleFromTrash(trashIds, user)
+      const res = body.syncOnly ? { success: trashIds.length, failed: 0 } : await restoreMultipleFromTrash(trashIds, user)
+      if (Array.isArray(body.items)) {
+        for (const it of body.items) {
+          if (it?.col === 'users' || String(it?.id).startsWith('users_') || String(it?.id).startsWith('trash_users_')) {
+            await unrevokeUserAccess({ uid: it.origId, email: it.email })
+          }
+        }
+        invalidateAdminStoreCache('users')
+      }
       return NextResponse.json({ ok: true, ...res })
     }
 
@@ -87,6 +106,9 @@ export async function DELETE(req: NextRequest) {
 
     if (trashId) {
       await deleteAdminTrashItem(trashId, col, origId)
+      if (col === 'users' || String(trashId).startsWith('users_') || String(trashId).startsWith('trash_users_')) {
+        invalidateAdminStoreCache('users')
+      }
       return NextResponse.json({ ok: true, message: 'Record permanently deleted' })
     }
 

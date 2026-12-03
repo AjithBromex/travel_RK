@@ -10,8 +10,9 @@ import {
   sendPasswordReset,
   setSessionCookie,
   clearSessionCookie,
+  isAuthTransitionInProgress,
 } from './auth'
-import { getUserProfile, createUserProfile } from '@/services/users.service'
+import { getUserProfile, checkUserAccountAccess } from '@/services/users.service'
 import type { UserProfile, UserRole } from '@/types'
 
 interface AuthContextType {
@@ -54,28 +55,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser)
+      if (isAuthTransitionInProgress()) {
+        return
+      }
 
       if (currentUser) {
-        setSessionCookie()
         try {
-          let profile = await getUserProfile(currentUser.uid)
-          if (!profile) {
-            const cleanId = (currentUser.displayName || currentUser.email?.split('@')[0] || 'STAFF').toUpperCase()
-            const fallbackEmail = currentUser.email || `${cleanId.toLowerCase()}@gmail.com`
-            profile = await createUserProfile(currentUser.uid, {
-              email: fallbackEmail,
-              displayName: currentUser.displayName || cleanId || 'Staff Member',
-              role: 'staff',
-              userId: cleanId,
-            })
+          const access = await checkUserAccountAccess(currentUser.uid, currentUser.email)
+          if (!access.allowed || !access.profile) {
+            await signOutUser()
+            setUser(null)
+            setUserProfile(null)
+            setLoading(false)
+            if (typeof window !== 'undefined' && window.location.pathname.startsWith('/travel')) {
+              window.location.replace('/login?error=Unauthorized')
+            }
+            return
           }
-          setUserProfile(profile)
+
+          const sessionRes = await setSessionCookie()
+          if (!sessionRes.ok) {
+            await signOutUser()
+            setUser(null)
+            setUserProfile(null)
+            setLoading(false)
+            if (typeof window !== 'undefined' && window.location.pathname.startsWith('/travel')) {
+              window.location.replace('/login?error=Unauthorized')
+            }
+            return
+          }
+
+          setUser(currentUser)
+          setUserProfile(access.profile)
         } catch (err) {
-          console.warn('[AuthContext] Error loading user profile:', err)
+          console.warn('[AuthContext] Error verifying user profile:', err)
+          setUser(currentUser)
         }
       } else {
-        clearSessionCookie()
+        await clearSessionCookie()
+        setUser(null)
         setUserProfile(null)
       }
 

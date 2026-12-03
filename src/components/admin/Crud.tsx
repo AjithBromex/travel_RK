@@ -312,6 +312,13 @@ export default function Crud({
           : [savedRecord, ...prev]
       );
       setForm(null);
+      if (slug === 'users' && recId) {
+        fetch(`/api/users/${encodeURIComponent(recId)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(form),
+        }).catch(() => {});
+      }
     } catch (clientErr: any) {
       try {
         const res = await fetch(`/api/${slug}${edit ? '/' + form.id : ''}`, {
@@ -351,17 +358,25 @@ export default function Crud({
     notifyDataChanged('trash');
     notifyDataChanged('all');
 
+    let clientDeleteSucceeded = false;
     try {
       await deleteAdminRow(slug, targetId, r);
+      clientDeleteSucceeded = true;
     } catch {
+      clientDeleteSucceeded = false;
+    }
+
+    // Always sync deletion with the server API for users (revokes login access & clears server cache),
+    // and as a fallback for any module if client deletion failed.
+    if (slug === 'users' || !clientDeleteSucceeded) {
       try {
-        await fetch(`/api/${slug}/${targetId}`, {
+        await fetch(`/api/${slug}/${encodeURIComponent(targetId)}`, {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(r),
         });
       } catch (err) {
-        console.warn(`[Crud] Delete fallback error for ${slug}/${targetId}:`, err);
+        console.warn(`[Crud] Server delete sync error for ${slug}/${targetId}:`, err);
       }
     }
   }

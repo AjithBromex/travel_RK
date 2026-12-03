@@ -1,6 +1,6 @@
 // Real database store backed by Firestore Cloud Database.
 import { MODULES } from './modules';
-import { getAdminToken } from '@/lib/firebase/server-admin';
+import { getAdminToken, revokeUserAccess, unrevokeUserAccess } from '@/lib/firebase/server-admin';
 
 const PROJECT_ID = process.env.FIREBASE_ADMIN_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3';
 const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -240,6 +240,14 @@ function normalize(slug: string, d: Record<string, any>): Record<string, any> {
 
 // High-performance Stale-While-Revalidate memory cache for instantaneous admin navigation
 const rowsCache = new Map<string, { time: number; data: Record<string, unknown>[] }>();
+
+export function invalidateAdminStoreCache(slug?: string): void {
+  if (slug) {
+    rowsCache.delete(slug);
+  } else {
+    rowsCache.clear();
+  }
+}
 const FRESH_CACHE_TTL_MS = 60_000; // 1 minute fresh cache
 const STALE_CACHE_TTL_MS = 600_000; // 10 minutes stale-while-revalidate
 
@@ -358,11 +366,12 @@ export async function createRow(slug: string, body: Record<string, unknown>): Pr
     payload.category = String(cleaned.category || 'other').toLowerCase();
   } else if (slug === 'users') {
     payload.displayName = cleaned.name;
-    payload.userId = cleaned.name;
+    payload.userId = String(cleaned.name || '').trim().toUpperCase();
     const cleanId = String(cleaned.name || '').trim().replace(/@gmail\.com$/i, '').replace(/@.*$/, '').toLowerCase();
-    payload.email = cleaned.email || (cleanId ? `${cleanId}@gmail.com` : '');
+    payload.email = String(cleaned.email || (cleanId ? `${cleanId}@gmail.com` : '')).trim().toLowerCase();
     payload.role = String(cleaned.role || 'staff').toLowerCase();
     payload.isActive = cleaned.status !== 'Blocked';
+    payload.isDeleted = false;
   }
 
   const fields: Record<string, any> = {};
@@ -382,6 +391,13 @@ export async function createRow(slug: string, body: Record<string, unknown>): Pr
   }
 
   const doc = await res.json();
+  if (slug === 'users') {
+    if (payload.isActive) {
+      await unrevokeUserAccess({ email: payload.email });
+    } else {
+      await revokeUserAccess({ email: payload.email });
+    }
+  }
   rowsCache.delete(slug);
   if (slug === 'payments' || slug === 'expenses') {
     rowsCache.delete('cashbook');
@@ -411,9 +427,12 @@ export async function updateRow(slug: string, id: string, body: Record<string, u
   } else if (slug === 'users') {
     payload.displayName = cleaned.name;
     const cleanId = String(cleaned.name || '').trim().replace(/@gmail\.com$/i, '').replace(/@.*$/, '').toLowerCase();
-    payload.email = cleaned.email || (cleanId ? `${cleanId}@gmail.com` : '');
+    payload.email = String(cleaned.email || (cleanId ? `${cleanId}@gmail.com` : '')).trim().toLowerCase();
     payload.role = String(cleaned.role || 'staff').toLowerCase();
     payload.isActive = cleaned.status !== 'Blocked';
+    if (payload.isActive) {
+      payload.isDeleted = false;
+    }
   }
 
   const fields: Record<string, any> = {};
@@ -431,6 +450,14 @@ export async function updateRow(slug: string, id: string, body: Record<string, u
     return null;
   }
 
+  if (slug === 'users') {
+    if (payload.isActive) {
+      await unrevokeUserAccess({ uid: id, email: payload.email });
+    } else {
+      await revokeUserAccess({ uid: id, email: payload.email });
+    }
+  }
+
   rowsCache.delete(slug);
   if (slug === 'payments' || slug === 'expenses') {
     rowsCache.delete('cashbook');
@@ -440,7 +467,11 @@ export async function updateRow(slug: string, id: string, body: Record<string, u
   return normalize(slug, decodeDoc(doc));
 }
 
-export async function deleteRow(slug: string, id: string): Promise<boolean> {
+export async function deleteRow(
+  slug: string,
+  id: string,
+  metadata?: Record<string, any>
+): Promise<boolean> {
   try {
     const adminHeaders = await getAdminHeaders();
     const adminJsonHeaders = await getAdminHeaders({ 'Content-Type': 'application/json' });
@@ -452,6 +483,16 @@ export async function deleteRow(slug: string, id: string): Promise<boolean> {
       if (id.startsWith('e-')) {
         return await deleteRow('expenses', id.slice(2));
       }
+    }
+
+    let existingUserDocData: Record<string, any> = {};
+    if (slug === 'users') {
+      try {
+        const userGetRes = await fetch(getEndpoint('users', id), { cache: 'no-store', headers: adminHeaders });
+        if (userGetRes.ok) {
+          existingUserDocData = decodeDoc(await userGetRes.json());
+        }
+      } catch {}
     }
 
     if (slug === 'trips') {
@@ -567,37 +608,122 @@ export async function deleteRow(slug: string, id: string): Promise<boolean> {
     }
 
     const now = new Date().toISOString();
-    const patchUrl =
-      getEndpoint(slug, id) +
-      (API_KEY ? '&' : '?') +
-      'updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt';
+    const patchMask =
+      slug === 'users'
+        ? 'updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt'
+        : 'updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt';
+    const patchUrl = getEndpoint(slug, id) + (API_KEY ? '&' : '?') + patchMask;
+
+    const patchFields: Record<string, any> = {
+      isDeleted: encodeFirestoreValue(true),
+      deletedAt: encodeFirestoreValue(now),
+      updatedAt: encodeFirestoreValue(now),
+    };
+    if (slug === 'users') {
+      patchFields.isActive = encodeFirestoreValue(false);
+    }
 
     const res = await fetch(patchUrl, {
       method: 'PATCH',
       headers: adminJsonHeaders,
-      body: JSON.stringify({
-        fields: {
-          isDeleted: encodeFirestoreValue(true),
-          deletedAt: encodeFirestoreValue(now),
-          updatedAt: encodeFirestoreValue(now),
-        },
-      }),
+      body: JSON.stringify({ fields: patchFields }),
     });
+
+    // For users: revoke login access and mark any duplicate user docs with same email as deleted & inactive
+    if (slug === 'users') {
+      const targetEmail = String(
+        existingUserDocData.email || metadata?.email || ''
+      )
+        .trim()
+        .toLowerCase();
+
+      await revokeUserAccess({ uid: id, email: targetEmail });
+
+      try {
+        // Also deactivate corresponding staff record if present
+        await fetch(
+          `${getEndpoint('staff', id)}${API_KEY ? '&' : '?'}updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt`,
+          {
+            method: 'PATCH',
+            headers: adminJsonHeaders,
+            body: JSON.stringify({
+              fields: {
+                isDeleted: encodeFirestoreValue(true),
+                isActive: encodeFirestoreValue(false),
+                deletedAt: encodeFirestoreValue(now),
+                updatedAt: encodeFirestoreValue(now),
+              },
+            }),
+          }
+        ).catch(() => {});
+
+        // Mark any other users documents sharing the exact same email as deleted & inactive
+        if (targetEmail) {
+          const allUsersRes = await fetch(
+            getEndpoint('users') + (API_KEY ? '&pageSize=300' : '?pageSize=300'),
+            { cache: 'no-store', headers: adminHeaders }
+          );
+          if (allUsersRes.ok) {
+            const allUsersJson = await allUsersRes.json();
+            const allUsersDocs = (allUsersJson.documents || []).map(decodeDoc);
+            for (const u of allUsersDocs) {
+              const uEmail = String(u.email || '').trim().toLowerCase();
+              if (u.id && u.id !== id && uEmail === targetEmail) {
+                await fetch(
+                  `${getEndpoint('users', u.id)}${API_KEY ? '&' : '?'}updateMask.fieldPaths=isDeleted&updateMask.fieldPaths=isActive&updateMask.fieldPaths=deletedAt&updateMask.fieldPaths=updatedAt`,
+                  {
+                    method: 'PATCH',
+                    headers: adminJsonHeaders,
+                    body: JSON.stringify({
+                      fields: {
+                        isDeleted: encodeFirestoreValue(true),
+                        isActive: encodeFirestoreValue(false),
+                        deletedAt: encodeFirestoreValue(now),
+                        updatedAt: encodeFirestoreValue(now),
+                      },
+                    }),
+                  }
+                ).catch(() => {});
+                await revokeUserAccess({ uid: u.id, email: uEmail });
+              }
+            }
+          }
+        }
+      } catch (userCascadeErr) {
+        console.warn('[AdminStore] User revocation cascade warning:', userCascadeErr);
+      }
+    }
 
     // Also record in trash collection
     try {
-      let existingDocData: Record<string, any> = {};
-      try {
-        const getRes = await fetch(getEndpoint(slug, id), { cache: 'no-store', headers: adminHeaders });
-        if (getRes.ok) {
-          existingDocData = decodeDoc(await getRes.json());
-        }
-      } catch {}
+      let existingDocData: Record<string, any> =
+        slug === 'users' && Object.keys(existingUserDocData).length > 0
+          ? { ...existingUserDocData }
+          : {};
+      if (Object.keys(existingDocData).length === 0) {
+        try {
+          const getRes = await fetch(getEndpoint(slug, id), { cache: 'no-store', headers: adminHeaders });
+          if (getRes.ok) {
+            existingDocData = decodeDoc(await getRes.json());
+          }
+        } catch {}
+      }
+      if (slug === 'users' && metadata?.email && !existingDocData.email) {
+        existingDocData.email = String(metadata.email).trim().toLowerCase();
+      }
+      if (slug === 'users' && metadata?.name && !existingDocData.displayName) {
+        existingDocData.displayName = metadata.name;
+      }
 
       const trashId = `${slug}_${id}`;
       const recordName = existingDocData.category
         ? `${String(existingDocData.category).toUpperCase()}: ${existingDocData.description || existingDocData.note || ''} (₹${existingDocData.amount || 0})`
-        : existingDocData.customer || existingDocData.customerName || existingDocData.name || `${slug.toUpperCase()} #${id}`;
+        : existingDocData.customer ||
+          existingDocData.customerName ||
+          existingDocData.displayName ||
+          existingDocData.name ||
+          existingDocData.email ||
+          `${slug.toUpperCase()} #${id}`;
 
       const updateMaskParams = [
         'updateMask.fieldPaths=id',

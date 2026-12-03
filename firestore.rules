@@ -10,7 +10,7 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated() && (
         request.auth.token.admin == true ||
-        (request.auth.token.email != null && request.auth.token.email == 'admin@gmail.com') ||
+        (request.auth.token.email != null && request.auth.token.email.lower() == 'admin@gmail.com') ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
          'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role.lower() == 'admin') ||
@@ -20,108 +20,139 @@ service cloud.firestore {
       );
     }
 
-    // 1. Users collection:
-    // - Authenticated staff and admins can read user profiles
-    // - Self-signup allowed, but non-admins cannot set or escalate role to 'admin'
+    function isRevokedEmail() {
+      return exists(/databases/$(database)/documents/settings/revoked_users) &&
+        'emails' in get(/databases/$(database)/documents/settings/revoked_users).data &&
+        request.auth.token.email != null &&
+        request.auth.token.email.lower() in get(/databases/$(database)/documents/settings/revoked_users).data.emails;
+    }
+
+    function isOwnUserDisabled() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+        (('isDeleted' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isDeleted == true) ||
+        (('isActive' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == false)
+      );
+    }
+
+    function isNotRevokedOrBlocked() {
+      return isAdmin() || (
+        isAuthenticated() &&
+        !isRevokedEmail() &&
+        !isOwnUserDisabled()
+      );
+    }
+
+    // 1. Users collection
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (
         isAdmin() ||
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role.lower() != 'admin'))
+        (request.auth.uid == userId &&
+         !isRevokedEmail() &&
+         (!('role' in request.resource.data) || request.resource.data.role.lower() != 'admin') &&
+         (!('isDeleted' in request.resource.data) || request.resource.data.isDeleted != true) &&
+         (!('isActive' in request.resource.data) || request.resource.data.isActive != false))
       );
       allow update: if isAuthenticated() && (
         isAdmin() ||
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role))
+        (request.auth.uid == userId &&
+         !isRevokedEmail() &&
+         !isOwnUserDisabled() &&
+         (!('role' in request.resource.data) ||
+          ('role' in resource.data && request.resource.data.role == resource.data.role) ||
+          (!('role' in resource.data) && request.resource.data.role.lower() != 'admin')) &&
+         (!('isDeleted' in request.resource.data) ||
+          ('isDeleted' in resource.data && request.resource.data.isDeleted == resource.data.isDeleted) ||
+          (!('isDeleted' in resource.data) && request.resource.data.isDeleted == false)) &&
+         (!('isActive' in request.resource.data) ||
+          ('isActive' in resource.data && request.resource.data.isActive == resource.data.isActive) ||
+          (!('isActive' in resource.data) && request.resource.data.isActive == true)))
       );
       allow delete: if isAdmin();
     }
 
+    // 2. Staff collection
     match /staff/{staffId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (
         isAdmin() ||
-        (request.auth.uid == staffId && (!('role' in request.resource.data) || request.resource.data.role.lower() != 'admin'))
+        (request.auth.uid == staffId &&
+         !isRevokedEmail() &&
+         (!('role' in request.resource.data) || request.resource.data.role.lower() != 'admin') &&
+         (!('isDeleted' in request.resource.data) || request.resource.data.isDeleted != true) &&
+         (!('isActive' in request.resource.data) || request.resource.data.isActive != false))
       );
       allow update: if isAuthenticated() && (
         isAdmin() ||
-        (request.auth.uid == staffId && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role))
+        (request.auth.uid == staffId &&
+         !isRevokedEmail() &&
+         !isOwnUserDisabled() &&
+         (!('role' in request.resource.data) ||
+          ('role' in resource.data && request.resource.data.role == resource.data.role) ||
+          (!('role' in resource.data) && request.resource.data.role.lower() != 'admin')) &&
+         (!('isDeleted' in request.resource.data) ||
+          ('isDeleted' in resource.data && request.resource.data.isDeleted == resource.data.isDeleted) ||
+          (!('isDeleted' in resource.data) && request.resource.data.isDeleted == false)) &&
+         (!('isActive' in request.resource.data) ||
+          ('isActive' in resource.data && request.resource.data.isActive == resource.data.isActive) ||
+          (!('isActive' in resource.data) && request.resource.data.isActive == true)))
       );
       allow delete: if isAdmin();
     }
 
-    // 2. Business Collections (Trips, Vehicles, Payments, Expenses, Cashbook, Reminders)
-    // - Accessible to all authenticated staff members
-    match /trips/{id} {
-      allow read, create, update, delete: if isAuthenticated();
-    }
+    // 3. Business Collections (Blocked/deleted/revoked users cannot read or write)
+    match /trips/{id} { allow read, create, update, delete: if isNotRevokedOrBlocked(); }
+    match /vehicles/{id} { allow read, create, update, delete: if isNotRevokedOrBlocked(); }
+    match /payments/{id} { allow read, create, update, delete: if isNotRevokedOrBlocked(); }
+    match /expenses/{id} { allow read, create, update, delete: if isNotRevokedOrBlocked(); }
+    match /cashbook/{id} { allow read, create, update, delete: if isNotRevokedOrBlocked(); }
+    match /reminders/{id} { allow read, create, update, delete: if isNotRevokedOrBlocked(); }
 
-    match /vehicles/{id} {
-      allow read, create, update, delete: if isAuthenticated();
-    }
-
-    match /payments/{id} {
-      allow read, create, update, delete: if isAuthenticated();
-    }
-
-    match /expenses/{id} {
-      allow read, create, update, delete: if isAuthenticated();
-    }
-
-    match /cashbook/{id} {
-      allow read, create, update, delete: if isAuthenticated();
-    }
-
-    match /reminders/{id} {
-      allow read, create, update, delete: if isAuthenticated();
-    }
-
+    // 4. System Settings (Admins only for write; authenticated users can read revoked_users check)
     match /settings/{id} {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
     }
 
-    // 3. Trash & Recovery System
-    // - Authenticated staff and admins can move documents to trash and restore them
-    // - Permanent purge is restricted to authorized administrators
+    // 5. Trash & Soft Delete (Only Admins can permanently purge)
     match /trash/{id} {
-      allow read, create, update: if isAuthenticated();
+      allow read: if isAuthenticated();
+      allow create, update: if isNotRevokedOrBlocked();
       allow delete: if isAdmin();
     }
 
-    // 4. Backup & Disaster Recovery System (Includes chunked backups subcollection)
-    // - Authenticated users can read and create backup snapshots
-    // - Only authorized administrators can update or delete backups
+    // 6. Backups & Disaster Recovery (Supports chunked subcollections)
     match /backups/{id} {
-      allow read, create: if isAuthenticated();
+      allow read, create: if isNotRevokedOrBlocked();
       allow update, delete: if isAdmin();
 
       match /chunks/{chunkId} {
-        allow read, create: if isAuthenticated();
+        allow read, create: if isNotRevokedOrBlocked();
         allow update, delete: if isAdmin();
       }
     }
 
-    // 5. System & Audit Logs (Immutable activity trail)
+    // 7. Audit & Security Logs (Immutable trail, only Admin can prune after 30 days)
     match /audit_logs/{id} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
+      allow read, create: if isNotRevokedOrBlocked();
       allow update: if false;
       allow delete: if isAdmin();
     }
 
     match /auditLogs/{id} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
+      allow read, create: if isNotRevokedOrBlocked();
       allow update: if false;
       allow delete: if isAdmin();
     }
 
-    // 6. Automated WhatsApp Notifications (Admin only)
+    // 8. Automated WhatsApp Trip Reminders (Strictly Administrator Only)
     match /whatsapp_notifications/{id} {
       allow read, write: if isAdmin();
     }
 
-    // 7. Default: deny everything else
+    // 9. Default deny all other paths
     match /{document=**} {
       allow read, write: if false;
     }

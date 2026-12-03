@@ -35,6 +35,7 @@ export async function DELETE(req: NextRequest, { params }: RouteContext) {
 
   const { module: slug, id } = await params;
   if (!SLUGS.includes(slug)) return nf('Unknown module');
-  const ok = await deleteRow(slug, id);
+  const body = await req.json().catch(() => ({}));
+  const ok = await deleteRow(slug, id, body);
   return ok ? NextResponse.json({ ok: true }) : nf('Record not found');
 }
