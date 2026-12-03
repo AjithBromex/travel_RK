@@ -5,12 +5,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
   const [users, vehicles, trips, payments, expenses, reminders] = await Promise.all([
-    listRows("users"),
-    listRows("vehicles"),
-    listRows("trips"),
-    listRows("payments"),
-    listRows("expenses"),
-    listRows("reminders"),
+    listRows("users").catch(() => []),
+    listRows("vehicles").catch(() => []),
+    listRows("trips").catch(() => []),
+    listRows("payments").catch(() => []),
+    listRows("expenses").catch(() => []),
+    listRows("reminders").catch(() => []),
   ]);
 
   return (

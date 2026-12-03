@@ -1,6 +1,3 @@
-import { getApps, initializeApp, cert, applicationDefault, type App } from 'firebase-admin/app'
-import { getAuth } from 'firebase-admin/auth'
-
 const PROJECT_ID =
   process.env.FIREBASE_ADMIN_PROJECT_ID ||
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
@@ -39,47 +36,16 @@ export function hasFirebaseAdminSdkConfig(): boolean {
   return Boolean(parseServiceAccountFromEnv() || process.env.GOOGLE_APPLICATION_CREDENTIALS)
 }
 
-function getOrInitAdminApp(): App | null {
-  try {
-    const existing = getApps().find((a) => a.name === 'rk-admin-sdk')
-    if (existing) return existing
-
-    const sa = parseServiceAccountFromEnv()
-    if (sa) {
-      return initializeApp(
-        {
-          credential: cert(sa as any),
-          projectId: sa.project_id || sa.projectId || PROJECT_ID,
-        },
-        'rk-admin-sdk'
-      )
-    }
-
-    if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-      return initializeApp(
-        {
-          credential: applicationDefault(),
-          projectId: PROJECT_ID,
-        },
-        'rk-admin-sdk'
-      )
-    }
-  } catch (err) {
-    console.warn('[FirebaseAdminSDK] Initialization warning:', err)
-  }
-  return null
-}
-
 /**
  * Deletes a user account from Firebase Authentication so the deleted email/password
  * can no longer sign in AND a new user can freshly register using that same email.
+ * Uses lazy dynamic import so firebase-admin is never loaded unless service account credentials exist.
  */
 export async function deleteFirebaseAuthUser(params: {
   uid?: string
   email?: string
 }): Promise<{ deleted: boolean; uidsDeleted: string[]; configured: boolean; reason?: string }> {
-  const app = getOrInitAdminApp()
-  if (!app) {
+  if (!hasFirebaseAdminSdkConfig()) {
     return {
       deleted: false,
       uidsDeleted: [],
@@ -88,48 +54,92 @@ export async function deleteFirebaseAuthUser(params: {
     }
   }
 
-  const adminAuth = getAuth(app)
-  const uidsToDelete = new Set<string>()
-  const uid = String(params.uid || '').trim()
-  const email = String(params.email || '').trim().toLowerCase()
+  try {
+    const [{ getApps, initializeApp, cert, applicationDefault }, { getAuth }] = await Promise.all([
+      import('firebase-admin/app'),
+      import('firebase-admin/auth'),
+    ])
 
-  // Look up by UID if it looks like a real Firebase Auth UID
-  if (uid && !uid.startsWith('usr_')) {
-    try {
-      const rec = await adminAuth.getUser(uid)
-      if (rec?.uid) uidsToDelete.add(rec.uid)
-    } catch (err: any) {
-      if (err?.code !== 'auth/user-not-found') {
-        console.warn(`[FirebaseAdminSDK] getUser(${uid}) notice:`, err?.message || err)
+    let app = getApps().find((a) => a.name === 'rk-admin-sdk')
+    if (!app) {
+      const sa = parseServiceAccountFromEnv()
+      if (sa) {
+        app = initializeApp(
+          {
+            credential: cert(sa as any),
+            projectId: sa.project_id || sa.projectId || PROJECT_ID,
+          },
+          'rk-admin-sdk'
+        )
+      } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+        app = initializeApp(
+          {
+            credential: applicationDefault(),
+            projectId: PROJECT_ID,
+          },
+          'rk-admin-sdk'
+        )
       }
     }
-  }
 
-  // Also look up by email so admin-created user records (usr_...) also free the Firebase Auth email
-  if (email) {
-    try {
-      const rec = await adminAuth.getUserByEmail(email)
-      if (rec?.uid) uidsToDelete.add(rec.uid)
-    } catch (err: any) {
-      if (err?.code !== 'auth/user-not-found') {
-        console.warn(`[FirebaseAdminSDK] getUserByEmail(${email}) notice:`, err?.message || err)
+    if (!app) {
+      return {
+        deleted: false,
+        uidsDeleted: [],
+        configured: false,
+        reason: 'Could not initialize Firebase Admin SDK.',
       }
     }
-  }
 
-  const deletedList: string[] = []
-  for (const targetUid of uidsToDelete) {
-    try {
-      await adminAuth.deleteUser(targetUid)
-      deletedList.push(targetUid)
-    } catch (err: any) {
-      console.warn(`[FirebaseAdminSDK] deleteUser(${targetUid}) error:`, err?.message || err)
+    const adminAuth = getAuth(app)
+    const uidsToDelete = new Set<string>()
+    const uid = String(params.uid || '').trim()
+    const email = String(params.email || '').trim().toLowerCase()
+
+    if (uid && !uid.startsWith('usr_')) {
+      try {
+        const rec = await adminAuth.getUser(uid)
+        if (rec?.uid) uidsToDelete.add(rec.uid)
+      } catch (err: any) {
+        if (err?.code !== 'auth/user-not-found') {
+          console.warn(`[FirebaseAdminSDK] getUser(${uid}) notice:`, err?.message || err)
+        }
+      }
     }
-  }
 
-  return {
-    deleted: true,
-    uidsDeleted: deletedList,
-    configured: true,
+    if (email) {
+      try {
+        const rec = await adminAuth.getUserByEmail(email)
+        if (rec?.uid) uidsToDelete.add(rec.uid)
+      } catch (err: any) {
+        if (err?.code !== 'auth/user-not-found') {
+          console.warn(`[FirebaseAdminSDK] getUserByEmail(${email}) notice:`, err?.message || err)
+        }
+      }
+    }
+
+    const deletedList: string[] = []
+    for (const targetUid of uidsToDelete) {
+      try {
+        await adminAuth.deleteUser(targetUid)
+        deletedList.push(targetUid)
+      } catch (err: any) {
+        console.warn(`[FirebaseAdminSDK] deleteUser(${targetUid}) error:`, err?.message || err)
+      }
+    }
+
+    return {
+      deleted: true,
+      uidsDeleted: deletedList,
+      configured: true,
+    }
+  } catch (err: any) {
+    console.warn('[FirebaseAdminSDK] Auth deletion warning:', err?.message || err)
+    return {
+      deleted: false,
+      uidsDeleted: [],
+      configured: true,
+      reason: err?.message || 'Firebase Admin Auth deletion failed.',
+    }
   }
 }
