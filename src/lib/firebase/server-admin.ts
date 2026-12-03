@@ -12,6 +12,14 @@ let cachedAdminToken: string | null = null
 let tokenExpiresAt = 0
 
 /**
+ * Clears the cached admin ID token so the next request acquires a fresh token.
+ */
+export function invalidateAdminToken(): void {
+  cachedAdminToken = null
+  tokenExpiresAt = 0
+}
+
+/**
  * Retrieves a valid Firebase Auth ID token with super-admin permissions (admin@gmail.com).
  * Token is cached in-memory and automatically refreshed before expiry.
  */
@@ -76,7 +84,7 @@ async function firestoreRest(
   }
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 4500)
+  const timeoutId = setTimeout(() => controller.abort(), 8000)
 
   const options: RequestInit = {
     method,
@@ -92,6 +100,9 @@ async function firestoreRest(
   try {
     const res = await fetch(url, options)
     clearTimeout(timeoutId)
+    if (res.status === 401 && !overrideToken) {
+      invalidateAdminToken()
+    }
     let data: any = null
     try {
       data = await res.json()
@@ -976,5 +987,88 @@ export async function pruneAdminExpiredAuditLogs(retentionDays = 30): Promise<nu
     }
   }
   return prunedCount
+}
+
+function decodeRestValue(v: any): any {
+  if (!v || typeof v !== 'object') return null
+  if ('stringValue' in v) return v.stringValue
+  if ('integerValue' in v) return parseInt(v.integerValue, 10)
+  if ('doubleValue' in v) return parseFloat(v.doubleValue)
+  if ('booleanValue' in v) return v.booleanValue
+  if ('timestampValue' in v) return v.timestampValue
+  if ('nullValue' in v) return null
+  if ('arrayValue' in v) return (v.arrayValue?.values || []).map(decodeRestValue)
+  if ('mapValue' in v) {
+    const out: Record<string, any> = {}
+    for (const [k, val] of Object.entries(v.mapValue?.fields || {})) {
+      out[k] = decodeRestValue(val)
+    }
+    return out
+  }
+  return null
+}
+
+function decodeRestDocument(doc: any): Record<string, any> {
+  const id = String(doc?.name || '').split('/').pop() || ''
+  const out: Record<string, any> = { id }
+  for (const [k, v] of Object.entries(doc?.fields || {})) {
+    out[k] = decodeRestValue(v)
+  }
+  return out
+}
+
+/**
+ * Lists Trash items directly from Firestore via authenticated admin REST API.
+ */
+export async function listAdminTrashItems(collectionFilter?: string): Promise<any[]> {
+  try {
+    const res = await firestoreRest('trash?pageSize=200', 'GET')
+    if (res.status !== 200 || !Array.isArray(res.data?.documents)) return []
+
+    const docs = res.data.documents.map(decodeRestDocument).filter((item: any) => {
+      if (item.restored === true || item.isDeleted === false) return false
+      if (collectionFilter && collectionFilter !== 'all' && item.originalCollection !== collectionFilter) {
+        return false
+      }
+      return true
+    })
+
+    docs.sort((a: any, b: any) => {
+      const tA = new Date(a.deletedAt || a.createdAt || 0).getTime()
+      const tB = new Date(b.deletedAt || b.createdAt || 0).getTime()
+      return tB - tA
+    })
+
+    return docs
+  } catch (err) {
+    console.warn('[ServerAdmin] listAdminTrashItems error:', err)
+    return []
+  }
+}
+
+/**
+ * Lists Audit Logs directly from Firestore via authenticated admin REST API.
+ */
+export async function listAdminAuditLogs(limitCount = 200, actionFilter?: string): Promise<any[]> {
+  try {
+    const res = await firestoreRest(`audit_logs?pageSize=${Math.min(Math.max(limitCount, 20), 300)}`, 'GET')
+    if (res.status !== 200 || !Array.isArray(res.data?.documents)) return []
+
+    let docs = res.data.documents.map(decodeRestDocument)
+    if (actionFilter && actionFilter !== 'all') {
+      docs = docs.filter((l: any) => l.action === actionFilter)
+    }
+
+    docs.sort((a: any, b: any) => {
+      const tA = new Date(a.timestamp || a.createdAt || 0).getTime()
+      const tB = new Date(b.timestamp || b.createdAt || 0).getTime()
+      return tB - tA
+    })
+
+    return docs.slice(0, limitCount)
+  } catch (err) {
+    console.warn('[ServerAdmin] listAdminAuditLogs error:', err)
+    return []
+  }
 }
 

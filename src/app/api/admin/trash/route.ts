@@ -11,6 +11,7 @@ import {
   emptyAdminTrash,
   deleteAdminTrashItem,
   deleteMultipleAdminTrash,
+  listAdminTrashItems,
   unrevokeUserAccess,
 } from '@/lib/firebase/server-admin'
 import { invalidateAdminStoreCache } from '@/lib/admin/store'
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const col = req.nextUrl.searchParams.get('collection') || undefined
-    const items = await getTrashItems(col)
+    const items = await listAdminTrashItems(col)
     return NextResponse.json(items)
   } catch (err: unknown) {
     return NextResponse.json(

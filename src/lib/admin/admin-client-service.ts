@@ -5,6 +5,7 @@
 // Firestore client, and localStorage synchronization engine.
 
 import { MODULES } from './modules';
+import { auth } from '@/lib/firebase/config';
 import {
   getTrips,
   createTrip,
@@ -309,7 +310,79 @@ export function normalizeUser(u: Partial<UserProfile> & Record<string, any>): Re
   };
 }
 
+function applyLocalRowOverlays(
+  slug: string,
+  serverRows: Record<string, unknown>[]
+): Record<string, unknown>[] {
+  return serverRows
+    .filter((row) => {
+      const id = String(row.id || '');
+      if (id && isDeleted(slug, id)) return false;
+
+      const raw = (row.raw as Record<string, any> | undefined) || {};
+      const tripId = String((row as any).tripId || raw.tripId || '');
+      const tripNum = String((row as any).tripNumber || raw.tripNumber || '');
+      if (slug === 'payments') {
+        if (tripId && tripId !== 'general' && isDeleted('trips', tripId)) return false;
+      }
+      if (slug === 'expenses') {
+        if ((tripId && isDeleted('trips', tripId)) || (tripNum && isDeleted('trips', tripNum))) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .map((row) => {
+      const id = String(row.id || '');
+      return {
+        ...row,
+        isConfirmed: Boolean(row.isConfirmed || (id && isRecordConfirmed(slug, id))),
+      };
+    });
+}
+
 export async function fetchAdminRows(slug: string): Promise<Record<string, unknown>[]> {
+  // 1. Prefer authenticated Server Admin API (/api/[module]?fresh=1) so Admin reloads
+  // always load live Firestore data using rk_admin cookie even if client Firebase Auth is signed out.
+  if (typeof window !== 'undefined' && slug !== 'cashbook') {
+    try {
+      const res = await fetch(`/api/${encodeURIComponent(slug)}?fresh=1`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (res.ok) {
+        const apiRows = await res.json();
+        if (Array.isArray(apiRows)) {
+          return applyLocalRowOverlays(slug, apiRows);
+        }
+      }
+    } catch (apiErr) {
+      console.warn(`[AdminClientService] Server API fetch notice for ${slug}:`, apiErr);
+    }
+  }
+
+  // 2. Client Firestore SDK fallback (only reliable when Firebase Client Auth is active)
+  const hasClientAuth = Boolean(auth?.currentUser);
+  if (!hasClientAuth && slug !== 'cashbook') {
+    if (slug === 'trips') {
+      const local = getStoredTrips();
+      if (local.length > 0) return local.map(normalizeTrip);
+    } else if (slug === 'vehicles') {
+      const local = getStoredVehicles();
+      if (local.length > 0) return local.map(normalizeVehicle);
+    } else if (slug === 'payments') {
+      const local = getStoredPayments();
+      if (local.length > 0) return applyLocalRowOverlays('payments', local.map(normalizePayment));
+    } else if (slug === 'expenses') {
+      const local = getStoredExpenses();
+      if (local.length > 0) return applyLocalRowOverlays('expenses', local.map(normalizeExpense));
+    } else if (slug === 'reminders') {
+      const local = getStoredReminders();
+      if (local.length > 0) return local.map(normalizeReminder);
+    }
+    throw new Error(`Unable to refresh ${slug}: server API unreachable and client Firebase Auth is inactive.`);
+  }
+
   try {
     if (slug === 'trips') {
       const cloud = await getTrips(200).catch(() => null);
@@ -388,12 +461,29 @@ export async function fetchAdminRows(slug: string): Promise<Record<string, unkno
     }
 
     if (slug === 'cashbook') {
+      if (typeof window !== 'undefined') {
+        try {
+          const res = await fetch('/api/cashbook?fresh=1', {
+            cache: 'no-store',
+            credentials: 'same-origin',
+          });
+          if (res.ok) {
+            const apiCash = await res.json();
+            if (Array.isArray(apiCash) && apiCash.length > 0) {
+              return applyLocalRowOverlays('cashbook', apiCash);
+            }
+          }
+        } catch {}
+      }
       const list = await getCashBookEntries().catch(() => []);
       return list.map(normalizeCashbook);
     }
 
     if (slug === 'users') {
-      const list = await getAllUsers().catch(() => []);
+      const list = await getAllUsers().catch(() => null);
+      if (!list) {
+        throw new Error('Failed to list users from Firestore.');
+      }
       return list
         .filter((u) => !isDeleted('users', u.uid || (u as any).id))
         .map(normalizeUser);
@@ -402,7 +492,7 @@ export async function fetchAdminRows(slug: string): Promise<Record<string, unkno
     return [];
   } catch (err) {
     console.warn(`[AdminClientService] Error fetching ${slug}:`, err);
-    return [];
+    throw err;
   }
 }
 

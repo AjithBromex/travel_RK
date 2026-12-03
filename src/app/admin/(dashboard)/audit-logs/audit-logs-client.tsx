@@ -103,10 +103,23 @@ export default function AuditLogsClient({ initialLogs }: AuditLogsClientProps) {
   const reloadLogs = useCallback(async () => {
     setLoading(true)
     try {
-      const refreshed = await getAuditLogs(200)
-      setLogs(refreshed)
+      const res = await fetch('/api/admin/audit-logs?limit=200', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      })
+      if (res.ok) {
+        const refreshed = await res.json()
+        if (Array.isArray(refreshed)) {
+          setLogs(refreshed)
+          return
+        }
+      }
+      const fallback = await getAuditLogs(200)
+      if (Array.isArray(fallback) && fallback.length > 0) {
+        setLogs(fallback)
+      }
     } catch {
-      // keep current
+      // keep current logs on transient failure
     } finally {
       setLoading(false)
     }

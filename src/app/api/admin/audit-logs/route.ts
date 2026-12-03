@@ -4,6 +4,7 @@ import { verifyAdminAuth } from '@/lib/admin/auth-check'
 import {
   pruneAdminExpiredAuditLogs,
   deleteAdminAuditLog,
+  listAdminAuditLogs,
 } from '@/lib/firebase/server-admin'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   try {
     const limitParam = parseInt(req.nextUrl.searchParams.get('limit') || '150', 10)
     const action = req.nextUrl.searchParams.get('action') || undefined
-    const logs = await getAuditLogs(limitParam, action)
+    const logs = await listAdminAuditLogs(limitParam, action)
     return NextResponse.json(logs)
   } catch (err: unknown) {
     return NextResponse.json(

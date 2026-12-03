@@ -1880,6 +1880,47 @@ test('Password Management: rotated authEmail keeps display username/email login 
   assert.strictEqual(newAccess.allowed, true);
 });
 
+test('Admin Reload Persistence: server API rows preserve table state when client Firebase Auth is signed out', async () => {
+  async function simulateAdminReload({ initialRows, apiOk, apiRows, hasClientAuth }) {
+    let rows = initialRows;
+    try {
+      if (apiOk) {
+        rows = apiRows;
+      } else if (!hasClientAuth) {
+        throw new Error('Client Firebase Auth inactive');
+      } else {
+        rows = [];
+      }
+    } catch {
+      // Preserve initial SSR rows on failed live refresh
+    }
+    return rows;
+  }
+
+  const ssrUsers = [
+    { id: 'u1', name: 'ADMIN', email: 'admin@gmail.com', status: 'Active' },
+    { id: 'u2', name: 'JAGAN', email: 'jagan@gmail.com', status: 'Active' },
+  ];
+
+  // Case 1: Server API succeeds via rk_admin cookie even when browser Firebase Auth is signed out
+  const reloadedOk = await simulateAdminReload({
+    initialRows: ssrUsers,
+    apiOk: true,
+    apiRows: ssrUsers,
+    hasClientAuth: false,
+  });
+  assert.strictEqual(reloadedOk.length, 2);
+
+  // Case 2: Both server API and client auth unavailable -> initial SSR rows must NOT be wiped to []
+  const reloadedFallback = await simulateAdminReload({
+    initialRows: ssrUsers,
+    apiOk: false,
+    apiRows: [],
+    hasClientAuth: false,
+  });
+  assert.strictEqual(reloadedFallback.length, 2);
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

@@ -67,10 +67,20 @@ export default function TrashClient({ initialItems }: TrashClientProps) {
   const reloadTrash = useCallback(async () => {
     setLoading(true)
     try {
-      const refreshed = await getTrashItems()
-      setItems(refreshed)
+      const res = await fetch('/api/admin/trash', { cache: 'no-store', credentials: 'same-origin' })
+      if (res.ok) {
+        const refreshed = await res.json()
+        if (Array.isArray(refreshed)) {
+          setItems(refreshed)
+          return
+        }
+      }
+      const fallback = await getTrashItems()
+      if (Array.isArray(fallback) && fallback.length > 0) {
+        setItems(fallback)
+      }
     } catch {
-      // keep existing
+      // keep existing items on transient failure
     } finally {
       setLoading(false)
     }

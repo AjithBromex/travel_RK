@@ -54,15 +54,24 @@ export default function AdminDashboardClient({ initialData }: Props) {
     isRefreshingRef.current = true;
     setIsSyncing(true);
     try {
-      const [trips, payments, expenses, cash, reminders, vehicles] = await Promise.all([
-        fetchAdminRows('trips'),
-        fetchAdminRows('payments'),
-        fetchAdminRows('expenses'),
-        fetchAdminRows('cashbook'),
-        fetchAdminRows('reminders'),
-        fetchAdminRows('vehicles'),
-      ]);
-      setData({ trips, payments, expenses, cash, reminders, vehicles });
+      const [tripsRes, paymentsRes, expensesRes, cashRes, remindersRes, vehiclesRes] =
+        await Promise.allSettled([
+          fetchAdminRows('trips'),
+          fetchAdminRows('payments'),
+          fetchAdminRows('expenses'),
+          fetchAdminRows('cashbook'),
+          fetchAdminRows('reminders'),
+          fetchAdminRows('vehicles'),
+        ]);
+
+      setData((prev) => ({
+        trips: tripsRes.status === 'fulfilled' ? tripsRes.value : prev.trips,
+        payments: paymentsRes.status === 'fulfilled' ? paymentsRes.value : prev.payments,
+        expenses: expensesRes.status === 'fulfilled' ? expensesRes.value : prev.expenses,
+        cash: cashRes.status === 'fulfilled' ? cashRes.value : prev.cash,
+        reminders: remindersRes.status === 'fulfilled' ? remindersRes.value : prev.reminders,
+        vehicles: vehiclesRes.status === 'fulfilled' ? vehiclesRes.value : prev.vehicles,
+      }));
     } catch (e) {
       console.warn('[AdminDashboard] Hydration notice:', e);
     } finally {

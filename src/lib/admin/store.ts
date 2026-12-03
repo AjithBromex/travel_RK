@@ -1,6 +1,11 @@
 // Real database store backed by Firestore Cloud Database.
 import { MODULES } from './modules';
-import { getAdminToken, revokeUserAccess, unrevokeUserAccess } from '@/lib/firebase/server-admin';
+import {
+  getAdminToken,
+  invalidateAdminToken,
+  revokeUserAccess,
+  unrevokeUserAccess,
+} from '@/lib/firebase/server-admin';
 import { deleteFirebaseAuthUser } from '@/lib/firebase/admin-sdk';
 
 const PROJECT_ID = process.env.FIREBASE_ADMIN_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'rk-travels-1f4f3';
@@ -142,6 +147,7 @@ function normalize(slug: string, d: Record<string, any>): Record<string, any> {
       email,
       role: d.role ? (d.role.charAt(0).toUpperCase() + d.role.slice(1)) : 'Staff',
       status: d.isActive === false ? 'Blocked' : 'Active',
+      isConfirmed: Boolean(d.isConfirmed),
     };
   }
 
@@ -193,6 +199,7 @@ function normalize(slug: string, d: Record<string, any>): Record<string, any> {
     return {
       id: d.id,
       customer,
+      tripId: d.tripId || '',
       tripRef: d.tripRef || (d.tripId ? `Trip #${d.tripId}` : ''),
       amount: Number(d.amount || 0),
       date: d.paymentDate || d.date || (typeof d.createdAt === 'string' ? d.createdAt.slice(0, 10) : ''),
@@ -200,6 +207,7 @@ function normalize(slug: string, d: Record<string, any>): Record<string, any> {
       status: d.status || (d.paymentStage === 'advance' ? 'Advance' : d.paymentStage === 'balance' ? 'Balance' : d.type === 'customer_received' ? 'Paid' : 'Pending'),
       paymentStage: d.paymentStage || '',
       note: d.notes || d.note || '',
+      isConfirmed: Boolean(d.isConfirmed),
     };
   }
 
@@ -208,9 +216,12 @@ function normalize(slug: string, d: Record<string, any>): Record<string, any> {
       id: d.id,
       category: d.category ? (d.category.charAt(0).toUpperCase() + d.category.slice(1)) : 'Other',
       vehicle: d.vehicleName || d.vehicle || '',
+      tripId: d.tripId || '',
+      tripNumber: d.tripNumber || '',
       amount: Number(d.amount || 0),
       date: d.expenseDate || d.date || (typeof d.createdAt === 'string' ? d.createdAt.slice(0, 10) : ''),
       note: d.description || d.notes || d.note || '',
+      isConfirmed: Boolean(d.isConfirmed),
     };
   }
 
@@ -252,18 +263,30 @@ export function invalidateAdminStoreCache(slug?: string): void {
 const FRESH_CACHE_TTL_MS = 60_000; // 1 minute fresh cache
 const STALE_CACHE_TTL_MS = 600_000; // 10 minutes stale-while-revalidate
 
-async function backgroundRevalidateRows(slug: string): Promise<void> {
-  try {
+async function fetchCollectionRes(slug: string): Promise<Response> {
+  const url = getEndpoint(slug) + (API_KEY ? '&pageSize=200' : '?pageSize=200');
+  const attempt = async () => {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500);
-    const url = getEndpoint(slug) + (API_KEY ? '&pageSize=200' : '?pageSize=200');
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     const headers = await getAdminHeaders();
-    const res = await fetch(url, {
+    return fetch(url, {
       cache: 'no-store',
       headers,
       signal: controller.signal,
     }).finally(() => clearTimeout(timeoutId));
+  };
 
+  let res = await attempt();
+  if (res.status === 401 || res.status === 403) {
+    invalidateAdminToken();
+    res = await attempt();
+  }
+  return res;
+}
+
+async function backgroundRevalidateRows(slug: string): Promise<void> {
+  try {
+    const res = await fetchCollectionRes(slug);
     if (!res.ok) return;
     const json = await res.json();
     const docs = (json.documents || [])
@@ -276,35 +299,31 @@ async function backgroundRevalidateRows(slug: string): Promise<void> {
   }
 }
 
-export async function listRows(slug: string): Promise<Record<string, unknown>[]> {
+export async function listRows(slug: string, bypassCache = false): Promise<Record<string, unknown>[]> {
   const cached = rowsCache.get(slug);
   const now = Date.now();
 
-  // 1. Instant cache hit: returns in 0ms
-  if (cached && now - cached.time < FRESH_CACHE_TTL_MS) {
-    return cached.data;
+  if (!bypassCache) {
+    // 1. Instant cache hit: returns in 0ms
+    if (cached && now - cached.time < FRESH_CACHE_TTL_MS) {
+      return cached.data;
+    }
+
+    // 2. Stale-While-Revalidate: return cached data in 0ms and refresh in background
+    if (cached && now - cached.time < STALE_CACHE_TTL_MS) {
+      backgroundRevalidateRows(slug).catch(() => {});
+      return cached.data;
+    }
   }
 
-  // 2. Stale-While-Revalidate: return cached data in 0ms and refresh in background
-  if (cached && now - cached.time < STALE_CACHE_TTL_MS) {
-    backgroundRevalidateRows(slug).catch(() => {});
-    return cached.data;
-  }
-
-  // 3. Cold start: fast authenticated fetch with 3500ms timeout
+  // 3. Cold start or forced fresh fetch: authenticated fetch with 8000ms timeout & 401 retry
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500);
-
-    const url = getEndpoint(slug) + (API_KEY ? '&pageSize=200' : '?pageSize=200');
-    const headers = await getAdminHeaders();
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers,
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeoutId));
+    const res = await fetchCollectionRes(slug);
 
     if (!res.ok) {
+      if (bypassCache) {
+        throw new Error(`Firestore REST fetch failed for ${slug}: HTTP ${res.status}`);
+      }
       return cached?.data || [];
     }
     const json = await res.json();
@@ -315,6 +334,9 @@ export async function listRows(slug: string): Promise<Record<string, unknown>[]>
     rowsCache.set(slug, { time: Date.now(), data: normalized });
     return normalized;
   } catch (err) {
+    if (bypassCache) {
+      throw err;
+    }
     // If timed out, kick off background fetch and return cached or empty
     backgroundRevalidateRows(slug).catch(() => {});
     return cached?.data || [];

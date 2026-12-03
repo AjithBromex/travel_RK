@@ -18,7 +18,15 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
 
   const { module: slug } = await params;
   if (!SLUGS.includes(slug)) return bad();
-  return NextResponse.json(await listRows(slug));
+  try {
+    const fresh = req.nextUrl.searchParams.get('fresh') === '1';
+    return NextResponse.json(await listRows(slug, fresh));
+  } catch (e: unknown) {
+    return NextResponse.json(
+      { error: (e as Error).message || `Failed to load ${slug}` },
+      { status: 502 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest, { params }: RouteContext) {
