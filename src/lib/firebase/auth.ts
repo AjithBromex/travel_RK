@@ -96,30 +96,34 @@ async function resolveLoginEmail(identifier: string): Promise<string> {
     : `${trimmed.toLowerCase()}@gmail.com`
 
   if (typeof window !== 'undefined') {
-    try {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 1800)
-      const res = await fetch('/api/auth/session', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'resolve_login', identifier: trimmed }),
-        signal: controller.signal,
-      }).finally(() => clearTimeout(timer))
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 8000)
+        const res = await fetch('/api/auth/session', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ action: 'resolve_login', identifier: trimmed }),
+          signal: controller.signal,
+        }).finally(() => clearTimeout(timer))
 
-      if (res.ok) {
-        const data = await res.json().catch(() => null)
-        if (data?.found && data?.authEmail) {
-          return String(data.authEmail).trim().toLowerCase()
+        if (res.ok) {
+          const data = await res.json().catch(() => null)
+          if (data?.found && data?.authEmail) {
+            return String(data.authEmail).trim().toLowerCase()
+          }
+          if (data?.revoked) {
+            throw createDisabledAccountError(
+              'This account has been deleted or disabled by the administrator.'
+            )
+          }
+          break
         }
-        if (data?.revoked) {
-          throw createDisabledAccountError(
-            'This account has been deleted or disabled by the administrator.'
-          )
+      } catch (err: any) {
+        if (err?.code === 'auth/user-disabled') {
+          throw err
         }
-      }
-    } catch (err: any) {
-      if (err?.code === 'auth/user-disabled') {
-        throw err
       }
     }
   }
