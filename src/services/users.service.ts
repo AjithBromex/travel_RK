@@ -210,7 +210,21 @@ export async function checkUserAccountAccess(
   const isBuiltInAdmin = cleanEmail === 'admin@gmail.com'
 
   try {
-    // 1. Check revoked_users.uids for this exact UID
+    // 1. Check direct users/{uid} document first — an active profile in Users Directory is authoritative
+    const directSnap = await getDoc(doc(db, COLLECTION, uid))
+    if (directSnap.exists()) {
+      const directProfile = { uid: directSnap.id, ...(directSnap.data() as Omit<UserProfile, 'uid'>) } as UserProfile
+      if (directProfile.isDeleted || directProfile.isActive === false) {
+        return {
+          allowed: false,
+          reason: 'This account has been deleted or blocked by the administrator.',
+          profile: null,
+        }
+      }
+      return { allowed: true, profile: directProfile }
+    }
+
+    // 2. No direct users/{uid} doc: check revoked_users.uids for this exact UID
     let revokedEmails: string[] = []
     try {
       const revokedSnap = await getDoc(doc(db, 'settings', 'revoked_users'))
@@ -233,7 +247,7 @@ export async function checkUserAccountAccess(
       }
     } catch {}
 
-    // 2. Check if this UID is sitting in Trash
+    // 3. Check if this UID is sitting in Trash
     try {
       const [trashA, trashB] = await Promise.all([
         getDoc(doc(db, 'trash', `users_${uid}`)),
@@ -248,20 +262,6 @@ export async function checkUserAccountAccess(
         }
       }
     } catch {}
-
-    // 3. Check direct users/{uid} document first
-    const directSnap = await getDoc(doc(db, COLLECTION, uid))
-    if (directSnap.exists()) {
-      const directProfile = { uid: directSnap.id, ...(directSnap.data() as Omit<UserProfile, 'uid'>) } as UserProfile
-      if (directProfile.isDeleted || directProfile.isActive === false) {
-        return {
-          allowed: false,
-          reason: 'This account has been deleted or blocked by the administrator.',
-          profile: null,
-        }
-      }
-      return { allowed: true, profile: directProfile }
-    }
 
     // 4. Scan users collection for matching email (e.g. admin pre-created usr_... doc)
     const allUsersSnap = await getDocs(collection(db, COLLECTION))

@@ -298,13 +298,6 @@ export async function verifyUserAccessServer(params: {
         ? extractStringArray(revokedRes.data.fields.uids)
         : []
 
-    if (normalizedUid && revokedUids.includes(normalizedUid)) {
-      return {
-        allowed: false,
-        reason: 'This account has been deleted or disabled by the administrator.',
-      }
-    }
-
     // If this is a verified brand-new account registration (createUserWithEmailAndPassword succeeded),
     // clear stale email revocation for BOTH auth email and displayEmail while keeping old UIDs revoked,
     // and guarantee the new user's Firestore `users` and `staff` documents exist immediately.
@@ -395,6 +388,13 @@ export async function verifyUserAccessServer(params: {
           }
         }
         return { allowed: true }
+      }
+
+      if (normalizedUid && revokedUids.includes(normalizedUid)) {
+        return {
+          allowed: false,
+          reason: 'This account has been deleted or disabled by the administrator.',
+        }
       }
 
       // Check users collection by email (supports admin-created usr_... docs)
