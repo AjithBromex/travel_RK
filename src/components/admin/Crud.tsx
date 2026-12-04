@@ -493,8 +493,9 @@ export default function Crud({
       ...shown.map((r) =>
         cols
           .map((c) => {
-            const val = r[c.key] ?? '';
-            return `"${String(val).replace(/"/g, '""')}"`;
+            const rawStr = String(r[c.key] ?? '');
+            const safeStr = /^[=+\-@\t\r|]/.test(rawStr) ? `'${rawStr}` : rawStr;
+            return `"${safeStr.replace(/"/g, '""')}"`;
           })
           .join(',')
       ),

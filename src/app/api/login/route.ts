@@ -55,6 +55,12 @@ export async function POST(req: NextRequest) {
       (!hasConfiguredPass && secureCompare(inputPass, 'admin123'));
 
     if (!isValidUser || !isValidPass) {
+      // Prune expired rate-limit entries to prevent unbounded memory growth
+      if (loginAttempts.size > 500) {
+        for (const [k, rec] of loginAttempts.entries()) {
+          if (rec.lockedUntil && rec.lockedUntil <= now) loginAttempts.delete(k);
+        }
+      }
       // Record failed attempt
       const currentCount = (rateRecord?.count || 0) + 1;
       const lockedUntil = currentCount >= MAX_ATTEMPTS ? now + LOCKOUT_MS : 0;

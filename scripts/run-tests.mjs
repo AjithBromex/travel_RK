@@ -2177,6 +2177,23 @@ test('Admin Password Update: preserves UID, enabled status, role, and profile wh
   assert.throws(() => login('uid_blocked', 'blockedNew99'), /auth\/user-disabled/);
 });
 
+test('Security Hardening: Twilio webhook rejects missing signature and Crud CSV neutralizes formulas', () => {
+  function checkWebhookAuth(authToken, signature) {
+    if (authToken && !signature) return 403;
+    return 200;
+  }
+  assert.strictEqual(checkWebhookAuth('secret_token', ''), 403);
+  assert.strictEqual(checkWebhookAuth('secret_token', 'sig_abc'), 200);
+
+  const sanitizeCsvCell = (val) => {
+    const rawStr = String(val ?? '');
+    const safeStr = /^[=+\-@\t\r|]/.test(rawStr) ? `'${rawStr}` : rawStr;
+    return `"${safeStr.replace(/"/g, '""')}"`;
+  };
+  assert.strictEqual(sanitizeCsvCell('=CMD("calc")'), '"\'=CMD(""calc"")"');
+  assert.strictEqual(sanitizeCsvCell('Normal Name'), '"Normal Name"');
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

@@ -52,8 +52,10 @@ function LoginForm() {
 
   const callbackUrl = searchParams.get("callbackUrl") || "/travel/trips";
   const resolvedDestination =
-    callbackUrl.startsWith("/travel") &&
-    callbackUrl !== "/travel" &&
+    callbackUrl.startsWith("/travel/") &&
+    !callbackUrl.startsWith("//") &&
+    !callbackUrl.includes("\\") &&
+    !callbackUrl.includes("://") &&
     !callbackUrl.startsWith("/travel/cashbook") &&
     !callbackUrl.startsWith("/travel/reports")
       ? callbackUrl

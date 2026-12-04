@@ -19,8 +19,12 @@ export async function POST(req: NextRequest) {
       params[key] = String(val);
     });
 
-    // Validate signature if auth token and signature are present
-    if (config.authToken && signature) {
+    // Strictly require and validate Twilio cryptographic signature whenever authToken is configured
+    if (config.authToken) {
+      if (!signature) {
+        console.warn('[TwilioWebhookNext] Missing x-twilio-signature header.');
+        return new NextResponse('Missing signature', { status: 403 });
+      }
       const fullUrl = req.url;
       const isValid = validateTwilioSignature(config.authToken, signature, fullUrl, params);
       if (!isValid) {
