@@ -1,5 +1,4 @@
 import AdminTopbar from '@/components/admin/AdminTopbar';
-import MobileBottomNav from '@/components/MobileBottomNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,12 +19,10 @@ export default function DashboardShellLayout({ children }: { children: React.Rea
 
       <div className="w-full relative z-10 flex flex-col min-h-[100dvh]">
         <AdminTopbar />
-        <main className="flex-1 w-full p-2.5 sm:p-4 md:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] xl:pb-8 max-w-[1560px] 2xl:max-w-[1800px] mx-auto transition-all">
+        <main className="flex-1 w-full p-2.5 sm:p-4 md:p-6 lg:p-8 pb-8 max-w-[1560px] 2xl:max-w-[1800px] mx-auto transition-all">
           {children}
         </main>
       </div>
-
-      <MobileBottomNav isAdmin={true} />
     </div>
   );
 }

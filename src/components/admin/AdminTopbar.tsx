@@ -39,7 +39,17 @@ const navItems = [
 ];
 
 const mobileNavItems = [
-  ...navItems,
+  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+  { name: 'Trips', href: '/admin/trips', icon: Bus },
+  { name: 'Vehicles', href: '/admin/vehicles', icon: Car },
+  { name: 'WhatsApp', href: '/admin/whatsapp-reminders', icon: MessageSquare },
+  { name: 'Payments', href: '/admin/payments', icon: Wallet },
+  { name: 'Expenses', href: '/admin/expenses', icon: Receipt },
+  { name: 'Cash Book', href: '/admin/cashbook', icon: BookOpen },
+  { name: 'Reminders', href: '/admin/reminders', icon: Bell },
+  { name: 'Trash', href: '/admin/trash', icon: Trash2 },
+  { name: 'Backups', href: '/admin/backups', icon: Database },
+  { name: 'Users', href: '/admin/users', icon: Users },
   { name: 'Audit Logs', href: '/admin/audit-logs', icon: ShieldCheck },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
