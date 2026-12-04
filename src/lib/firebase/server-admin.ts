@@ -546,13 +546,15 @@ export async function checkEmailForAliasRegistrationServer(params: {
 
     const docs = Array.isArray(usersListRes.data?.documents) ? usersListRes.data.documents : []
     for (const d of docs) {
+      const docId = String(d.name?.split('/').pop() || '')
       const f = d.fields || {}
       const docEmail = String(f.email?.stringValue || '').trim().toLowerCase()
       const docUserId = String(f.userId?.stringValue || '').trim().toUpperCase()
+      const hasLinkedAuth = !docId.startsWith('usr_') || Boolean(f.authEmail?.stringValue)
       const isDocDeleted = f.isDeleted?.booleanValue === true
       const isDocBlocked = f.isActive?.booleanValue === false
 
-      if (!isDocDeleted && !isDocBlocked) {
+      if (!isDocDeleted && !isDocBlocked && hasLinkedAuth) {
         if (docEmail === cleanEmail || (Boolean(cleanUser) && docUserId === cleanUser)) {
           return { canRegisterWithAlias: false, activeExists: true }
         }
@@ -614,7 +616,13 @@ export async function adminSetUserPasswordServer(params: {
       return { ok: false, error: 'Cannot change password for a deleted user.' }
     }
 
-    const displayEmail = String(f.email?.stringValue || '').trim().toLowerCase()
+    const rawDocEmail = String(f.email?.stringValue || '').trim().toLowerCase()
+    const cleanUserFallback = String(f.userId?.stringValue || f.displayName?.stringValue || '')
+      .trim()
+      .replace(/@gmail\.com$/i, '')
+      .replace(/@.*$/, '')
+      .toLowerCase()
+    const displayEmail = rawDocEmail || (cleanUserFallback && !cleanUserFallback.startsWith('usr_') ? `${cleanUserFallback}@gmail.com` : '')
     const currentAuthEmail = String(f.authEmail?.stringValue || displayEmail).trim().toLowerCase()
     const builtInAdminEmail = (process.env.ADMIN_USER || 'admin@gmail.com').trim().toLowerCase()
 

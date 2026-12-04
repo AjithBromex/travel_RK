@@ -192,10 +192,12 @@ export async function signInUser(
     ).toUpperCase()
 
     const updates: Partial<UserProfile> = {}
-    if (profile.displayName !== loginUsername && loginUsername) {
+    if (!profile.displayName && loginUsername) {
       profile.displayName = loginUsername
-      profile.userId = loginUsername
       updates.displayName = loginUsername
+    }
+    if (!profile.userId && loginUsername) {
+      profile.userId = loginUsername
       updates.userId = loginUsername
     }
     if (!profile.email) {
@@ -341,14 +343,18 @@ export function getFriendlyAuthErrorMessage(error: unknown): string {
   const err = error as { code?: string; message?: string }
   const code = err?.code || ''
   switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Invalid User ID/Email or password. Please check your credentials.'
+      return 'No account found with this username or email.'
+    case 'auth/wrong-password':
+      return 'Incorrect password. Please check your password and try again.'
+    case 'auth/invalid-credential':
+      return 'Invalid username/email or password. Please check your credentials.'
     case 'auth/invalid-email':
       return 'Please enter a valid email address.'
     case 'auth/user-disabled':
       return err?.message || 'This account has been deleted or disabled. Please contact the administrator.'
+    case 'auth/email-not-verified':
+      return 'Your email address is not verified yet. Please verify your email before signing in.'
     case 'auth/too-many-requests':
       return 'Too many unsuccessful attempts. Access has been temporarily locked for security. Please try again later.'
     case 'auth/email-already-in-use':

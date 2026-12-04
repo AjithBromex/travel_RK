@@ -2049,6 +2049,86 @@ test('Alias Re-registration: unrevokes both authEmail and displayEmail and persi
   );
 });
 
+test('Full Auth Lifecycle: register -> login -> logout/relogin -> password change -> delete -> re-register -> disabled check', () => {
+  const authUsers = new Map();
+  const firestoreUsers = new Map();
+  const revokedUids = new Set();
+  const revokedEmails = new Set();
+  let nextUid = 1;
+
+  function registerUser(username, password) {
+    const email = `${username.toLowerCase()}@gmail.com`;
+    let authEmail = email;
+    if (Array.from(authUsers.values()).some((u) => u.authEmail === email)) {
+      const hasActive = Array.from(firestoreUsers.values()).some(
+        (d) => !d.isDeleted && d.isActive !== false && d.email === email && !d.id.startsWith('usr_')
+      );
+      if (hasActive) throw new Error('auth/email-already-in-use');
+      authEmail = `${username.toLowerCase()}+${nextUid}@gmail.com`;
+    }
+    const uid = `uid_${nextUid++}`;
+    authUsers.set(uid, { uid, authEmail, password, disabled: false });
+    revokedEmails.delete(email);
+    revokedEmails.delete(authEmail);
+    firestoreUsers.set(uid, { id: uid, email, authEmail, userId: username.toUpperCase(), role: 'staff', isActive: true, isDeleted: false });
+    return { uid, email, authEmail };
+  }
+
+  function loginUser(username, password) {
+    const clean = `${username.toLowerCase()}@gmail.com`;
+    const activeDoc = Array.from(firestoreUsers.values()).find(
+      (d) => !d.isDeleted && d.isActive !== false && (d.email === clean || d.userId === username.toUpperCase())
+    );
+    const targetEmail = activeDoc ? activeDoc.authEmail : clean;
+    if (!activeDoc && revokedEmails.has(clean)) throw new Error('auth/user-disabled');
+    const authRec = Array.from(authUsers.values()).find((u) => u.authEmail === targetEmail);
+    if (!authRec) throw new Error('auth/user-not-found');
+    if (authRec.password !== password) throw new Error('auth/wrong-password');
+    if (revokedUids.has(authRec.uid) && !activeDoc) throw new Error('auth/user-disabled');
+    if (!activeDoc) throw new Error('auth/user-disabled');
+    return authRec.uid;
+  }
+
+  function changePassword(uid, oldPwd, newPwd) {
+    const rec = authUsers.get(uid);
+    if (!rec || rec.password !== oldPwd) throw new Error('auth/wrong-password');
+    rec.password = newPwd;
+  }
+
+  function deleteUserAccount(uid) {
+    const doc = firestoreUsers.get(uid);
+    if (doc) {
+      revokedEmails.add(doc.email);
+      revokedUids.add(uid);
+      firestoreUsers.delete(uid);
+    }
+    authUsers.delete(uid);
+  }
+
+  // 1-3: Register, login, relogin
+  const u1 = registerUser('STAFF1', 'pass123');
+  assert.strictEqual(loginUser('STAFF1', 'pass123'), u1.uid);
+  assert.strictEqual(loginUser('STAFF1', 'pass123'), u1.uid);
+
+  // 4-6: Change password -> new works, old fails
+  changePassword(u1.uid, 'pass123', 'newPass456');
+  assert.throws(() => loginUser('STAFF1', 'pass123'), /auth\/wrong-password/);
+  assert.strictEqual(loginUser('STAFF1', 'newPass456'), u1.uid);
+
+  // 7: Delete account -> login fails
+  deleteUserAccount(u1.uid);
+  assert.throws(() => loginUser('STAFF1', 'newPass456'), /auth\/user-disabled/);
+
+  // 8-9: Re-register same Gmail -> login succeeds
+  const u2 = registerUser('STAFF1', 'fresh789');
+  assert.notStrictEqual(u2.uid, u1.uid);
+  assert.strictEqual(loginUser('STAFF1', 'fresh789'), u2.uid);
+
+  // 10: Disabled account blocked
+  firestoreUsers.get(u2.uid).isActive = false;
+  assert.throws(() => loginUser('STAFF1', 'fresh789'), /auth\/user-disabled/);
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');
