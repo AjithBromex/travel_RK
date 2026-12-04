@@ -557,17 +557,19 @@ export default function Crud({
               <span>Export CSV</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setErr('');
-                setForm(blank());
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#0D62FE] hover:bg-[#0952DC] text-white font-bold text-xs shadow-xs transition-colors shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
-              <span>Add {singular}</span>
-            </button>
+            {slug !== 'users' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setErr('');
+                  setForm(blank());
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#0D62FE] hover:bg-[#0952DC] text-white font-bold text-xs shadow-xs transition-colors shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+                <span>Add {singular}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
