@@ -267,6 +267,7 @@ export async function updateFirebaseAuthPassword(params: {
   uid?: string
   email?: string
   newPassword: string
+  ensureEnabled?: boolean
 }): Promise<{ updated: boolean; uid?: string; configured: boolean; reason?: string }> {
   if (!hasFirebaseAdminSdkConfig()) {
     return {
@@ -320,7 +321,13 @@ export async function updateFirebaseAuthPassword(params: {
       }
     }
 
-    await adminAuth.updateUser(targetUid, { password: params.newPassword })
+    const updatePayload: { password: string; disabled?: boolean } = {
+      password: params.newPassword,
+    }
+    if (params.ensureEnabled) {
+      updatePayload.disabled = false
+    }
+    await adminAuth.updateUser(targetUid, updatePayload)
     return {
       updated: true,
       uid: targetUid,

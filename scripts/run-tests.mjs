@@ -2129,6 +2129,54 @@ test('Full Auth Lifecycle: register -> login -> logout/relogin -> password chang
   assert.throws(() => loginUser('STAFF1', 'fresh789'), /auth\/user-disabled/);
 });
 
+test('Admin Password Update: preserves UID, enabled status, role, and profile while blocking intentionally disabled users', () => {
+  const authUsers = new Map([
+    ['uid_kannan', { uid: 'uid_kannan', email: 'kannan@gmail.com', password: 'oldPassword', disabled: false }],
+    ['uid_blocked', { uid: 'uid_blocked', email: 'blocked@gmail.com', password: 'oldPassword', disabled: true }],
+  ]);
+  const firestoreUsers = new Map([
+    ['uid_kannan', { id: 'uid_kannan', email: 'kannan@gmail.com', role: 'staff', isActive: true, isDeleted: false }],
+    ['uid_blocked', { id: 'uid_blocked', email: 'blocked@gmail.com', role: 'staff', isActive: false, isDeleted: false }],
+  ]);
+  const revokedUids = new Set(['uid_kannan']); // simulate stale revocation entry
+
+  function adminUpdatePassword(uid, newPassword) {
+    const fsDoc = firestoreUsers.get(uid);
+    if (!fsDoc || fsDoc.isDeleted) throw new Error('User not found');
+    const isCurrentlyActive = fsDoc.isActive !== false;
+    const authRec = authUsers.get(uid);
+    authRec.password = newPassword;
+    if (isCurrentlyActive) {
+      authRec.disabled = false;
+      revokedUids.delete(uid);
+    }
+    return { ok: true, id: uid, rotated: false };
+  }
+
+  function login(uid, password) {
+    const authRec = authUsers.get(uid);
+    const fsDoc = firestoreUsers.get(uid);
+    if (!authRec || authRec.password !== password) throw new Error('auth/wrong-password');
+    if (authRec.disabled || !fsDoc || fsDoc.isDeleted || fsDoc.isActive === false || revokedUids.has(uid)) {
+      throw new Error('auth/user-disabled');
+    }
+    return { uid: authRec.uid, role: fsDoc.role };
+  }
+
+  // Active user KANNAN: password updated in-place, UID preserved, stale revocation cleared, new password works
+  const res = adminUpdatePassword('uid_kannan', 'kannanNew99');
+  assert.strictEqual(res.id, 'uid_kannan');
+  assert.strictEqual(res.rotated, false);
+  assert.throws(() => login('uid_kannan', 'oldPassword'), /auth\/wrong-password/);
+  const session = login('uid_kannan', 'kannanNew99');
+  assert.strictEqual(session.uid, 'uid_kannan');
+  assert.strictEqual(session.role, 'staff');
+
+  // Disabled user: remains blocked even after password update
+  adminUpdatePassword('uid_blocked', 'blockedNew99');
+  assert.throws(() => login('uid_blocked', 'blockedNew99'), /auth\/user-disabled/);
+});
+
 
 // ─── TEST SUMMARY ─────────────────────────────────────────────────────────────
 console.log('\n=============================================================================');

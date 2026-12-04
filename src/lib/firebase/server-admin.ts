@@ -626,14 +626,26 @@ export async function adminSetUserPasswordServer(params: {
     const currentAuthEmail = String(f.authEmail?.stringValue || displayEmail).trim().toLowerCase()
     const builtInAdminEmail = (process.env.ADMIN_USER || 'admin@gmail.com').trim().toLowerCase()
 
+    const isCurrentlyActive = f.isActive?.booleanValue !== false
+
     // 1. Prefer in-place Firebase Admin SDK password update when configured
     const sdkResult = await updateFirebaseAuthPassword({
       uid: targetId,
       email: currentAuthEmail || displayEmail,
       newPassword,
+      ensureEnabled: isCurrentlyActive,
     })
 
     if (sdkResult.updated) {
+      if (isCurrentlyActive) {
+        await unrevokeUserAccess({
+          uid: sdkResult.uid || targetId,
+          email: displayEmail,
+        })
+        if (currentAuthEmail && currentAuthEmail !== displayEmail) {
+          await unrevokeUserAccess({ email: currentAuthEmail })
+        }
+      }
       await firestoreRest(
         `users/${encodeURIComponent(targetId)}?updateMask.fieldPaths=updatedAt`,
         'PATCH',
@@ -711,7 +723,7 @@ export async function adminSetUserPasswordServer(params: {
       uid: { stringValue: newUid },
       email: { stringValue: displayEmail },
       authEmail: { stringValue: newAliasEmail },
-      isActive: { booleanValue: true },
+      isActive: { booleanValue: isCurrentlyActive },
       isDeleted: { booleanValue: false },
       updatedAt: { stringValue: nowIso },
     }
