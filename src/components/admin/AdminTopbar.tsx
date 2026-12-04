@@ -14,7 +14,6 @@ import {
   BookOpen,
   Bell,
   Users,
-  Settings,
   LogOut,
   ArrowLeft,
   Search,
@@ -50,8 +49,6 @@ const mobileNavItems = [
   { name: 'Trash', href: '/admin/trash', icon: Trash2 },
   { name: 'Backups', href: '/admin/backups', icon: Database },
   { name: 'Users', href: '/admin/users', icon: Users },
-  { name: 'Audit Logs', href: '/admin/audit-logs', icon: ShieldCheck },
-  { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
 export default function AdminTopbar() {
@@ -221,24 +218,6 @@ export default function AdminTopbar() {
                       >
                         <Database className="w-3.5 h-3.5 text-slate-500" />
                         <span>Backup & Recovery</span>
-                      </Link>
-                      <Link
-                        href="/admin/audit-logs"
-                        prefetch={true}
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Audit Logs</span>
-                      </Link>
-                      <Link
-                        href="/admin/settings"
-                        prefetch={true}
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
-                      >
-                        <Settings className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Settings</span>
                       </Link>
                     </div>
 
