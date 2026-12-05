@@ -14,13 +14,11 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  ArrowLeft,
   ShieldCheck,
   Bus,
   Shield,
   Users,
   MapPin,
-  KeyRound,
   UserPlus,
 } from "lucide-react";
 import { useAuth } from "@/lib/firebase/AuthContext";
@@ -47,7 +45,6 @@ function LoginForm() {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState(initialError);
   const [successMessage, setSuccessMessage] = useState("");
-  const [isResetMode, setIsResetMode] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
 
   const callbackUrl = searchParams.get("callbackUrl") || "/travel/trips";
@@ -296,16 +293,10 @@ function LoginForm() {
                 </p>
 
                 <h2 className="text-xl sm:text-[22px] xl:text-[24px] font-black tracking-tight text-slate-900 mt-1.5 lg:mt-2">
-                  {isResetMode
-                    ? "Reset Password"
-                    : isRegisterMode
-                    ? "Create Account"
-                    : "Travel Portal"}
+                  {isRegisterMode ? "Create Account" : "Travel Portal"}
                 </h2>
                 <p className="text-[11px] xl:text-xs text-slate-500 mt-0.5 max-w-xs mx-auto leading-snug">
-                  {isResetMode
-                    ? "How to update or reset your portal password"
-                    : isRegisterMode
+                  {isRegisterMode
                     ? "Create a staff account for RK Travel Hub"
                     : "Enter your credentials to access the management portal"}
                 </p>
@@ -326,51 +317,7 @@ function LoginForm() {
                 </div>
               )}
 
-              {/* Password Help / Reset Guidance (Staff usernames are not real email inboxes) */}
-              {isResetMode ? (
-                <div className="space-y-3.5">
-                  <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200/80 space-y-2.5 text-xs text-slate-700 leading-relaxed">
-                    <div className="flex items-start gap-2">
-                      <KeyRound className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                      <p className="font-bold text-slate-900">
-                        Password Reset &amp; Change Instructions
-                      </p>
-                    </div>
-                    <p className="text-[11px] sm:text-xs text-slate-600">
-                      Portal usernames (such as <span className="font-semibold text-slate-800">KUTTAN@gmail.com</span>) are internal login IDs, not real Gmail inboxes—reset emails cannot be sent to them.
-                    </p>
-                    <ul className="space-y-1.5 text-[11px] sm:text-xs text-slate-700 pl-1">
-                      <li className="flex items-start gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Know your current password?</strong> Sign in and go to{' '}
-                          <strong className="text-slate-900">Settings → Change Login Password</strong>.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Forgot your password?</strong> Ask your{' '}
-                          <strong className="text-slate-900">Administrator</strong> to open{' '}
-                          <strong className="text-slate-900">Admin → Users → Password</strong> and set a new password for your account directly.
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsResetMode(false);
-                      setError("");
-                    }}
-                    className="w-full h-10 bg-[#1565D8] hover:bg-[#0D57C5] active:scale-[0.99] text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to Sign In</span>
-                  </button>
-                </div>
-              ) : isRegisterMode ? (
+              {isRegisterMode ? (
                 /* Register Form */
                 <form onSubmit={handleRegister} className="space-y-2.5">
                   <div>
@@ -519,24 +466,11 @@ function LoginForm() {
                     </div>
                   </div>
 
-                  {/* Password & Forgot password */}
+                  {/* Password */}
                   <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] xl:text-xs font-bold text-slate-700">
-                        Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsResetMode(true);
-                          setError("");
-                          setSuccessMessage("");
-                        }}
-                        className="text-[11px] xl:text-xs text-blue-600 hover:underline font-bold cursor-pointer"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
+                    <label className="block text-[11px] xl:text-xs font-bold text-slate-700 mb-1">
+                      Password
+                    </label>
                     <div className="relative group">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                       <input
