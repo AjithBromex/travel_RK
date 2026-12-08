@@ -8,39 +8,44 @@ export function IsoBusIcon({ className = 'w-6 h-6' }: IsoIconProps) {
   return (
     <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id="isoBusTop" x1="10" y1="8" x2="36" y2="24" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#93C5FD" />
-          <stop offset="1" stopColor="#3B82F6" />
+        <linearGradient id="isoVehRoof" x1="10" y1="10" x2="34" y2="24" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#BFDBFE" />
+          <stop offset="1" stopColor="#60A5FA" />
         </linearGradient>
-        <linearGradient id="isoBusSide" x1="8" y1="20" x2="26" y2="40" gradientUnits="userSpaceOnUse">
+        <linearGradient id="isoVehSide" x1="6" y1="18" x2="26" y2="38" gradientUnits="userSpaceOnUse">
           <stop stopColor="#2563EB" />
           <stop offset="1" stopColor="#1E3A8A" />
         </linearGradient>
-        <linearGradient id="isoBusFront" x1="24" y1="22" x2="40" y2="38" gradientUnits="userSpaceOnUse">
+        <linearGradient id="isoVehFront" x1="25" y1="22" x2="42" y2="36" gradientUnits="userSpaceOnUse">
           <stop stopColor="#60A5FA" />
           <stop offset="1" stopColor="#1D4ED8" />
         </linearGradient>
       </defs>
-      {/* Isometric shadow */}
-      <ellipse cx="24" cy="41" rx="16" ry="4" fill="#0F172A" fillOpacity="0.28" />
-      {/* Left body side */}
-      <path d="M8 20L24 29V39L8 30V20Z" fill="url(#isoBusSide)" />
-      {/* Front face */}
-      <path d="M24 29L40 20V30L24 39V29Z" fill="url(#isoBusFront)" />
+      {/* Ground shadow */}
+      <ellipse cx="24" cy="40.5" rx="17" ry="4" fill="#0F172A" fillOpacity="0.32" />
+      {/* Left side body (long van/SUV silhouette) */}
+      <path d="M6 21L13 15L26 22L28 26L28 36L6 25V21Z" fill="url(#isoVehSide)" />
       {/* Roof */}
-      <path d="M24 11L40 20L24 29L8 20L24 11Z" fill="url(#isoBusTop)" />
-      {/* Roof AC pod */}
-      <path d="M24 13L30 16.5L24 20L18 16.5L24 13Z" fill="#EFF6FF" fillOpacity="0.85" />
+      <path d="M13 15L24 10L34 15L25 21L13 15Z" fill="url(#isoVehRoof)" />
+      {/* Sloped front hood */}
+      <path d="M25 21L34 15L39 21L28 27L25 21Z" fill="#93C5FD" />
+      {/* Front grille & bumper face */}
+      <path d="M28 27L39 21L41 24V31L28 38V27Z" fill="url(#isoVehFront)" />
+      {/* Windshield */}
+      <path d="M25.5 20.5L33.8 15.6L37.5 20.5L28 25.8L25.5 20.5Z" fill="#E0F2FE" />
       {/* Side windows */}
-      <path d="M10.5 22.8L22 29.2V32.8L10.5 26.4V22.8Z" fill="#DBEAFE" fillOpacity="0.9" />
-      {/* Front windshield */}
-      <path d="M26 29.2L37.5 22.8V26.6L26 33V29.2Z" fill="#E0F2FE" />
+      <path d="M9.5 20.5L13.5 17.2L19 20V24.5L9.5 20.5Z" fill="#DBEAFE" fillOpacity="0.92" />
+      <path d="M20 20.5L24.5 22.8L26.2 26.5L20 23.8V20.5Z" fill="#DBEAFE" fillOpacity="0.92" />
+      {/* Grille */}
+      <path d="M31.5 29.5L38 26V29L31.5 32.5V29.5Z" fill="#1E3A8A" />
       {/* Headlights */}
-      <circle cx="27.5" cy="34.5" r="1.4" fill="#FDE047" />
-      <circle cx="36.2" cy="29.6" r="1.4" fill="#FDE047" />
-      {/* Wheels */}
-      <ellipse cx="13.5" cy="34.5" rx="2.4" ry="3.2" fill="#0F172A" />
-      <ellipse cx="20.5" cy="38.2" rx="2.4" ry="3.2" fill="#0F172A" />
+      <circle cx="30" cy="31" r="1.4" fill="#FDE047" />
+      <circle cx="39.2" cy="26" r="1.4" fill="#FDE047" />
+      {/* Wheels with rims */}
+      <ellipse cx="11.5" cy="30" rx="3" ry="3.8" fill="#0F172A" />
+      <ellipse cx="11.5" cy="30" rx="1.3" ry="1.8" fill="#94A3B8" />
+      <ellipse cx="22.5" cy="35.5" rx="3" ry="3.8" fill="#0F172A" />
+      <ellipse cx="22.5" cy="35.5" rx="1.3" ry="1.8" fill="#94A3B8" />
     </svg>
   );
 }
