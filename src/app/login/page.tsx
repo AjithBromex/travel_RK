@@ -155,7 +155,7 @@ function LoginForm() {
       {/* ─── 2. Responsive Canvas (Desktop Split & Mobile Stack) ─── */}
       <div className="relative z-10 w-full max-w-[1440px] min-h-[100dvh] lg:h-full lg:max-h-screen mx-auto p-3 sm:p-5 lg:px-8 lg:py-3 xl:px-12 xl:py-5 2xl:px-16 2xl:py-8 flex flex-col justify-between">
         {/* Mobile Header Bar */}
-        <div className="lg:hidden flex items-center justify-between pb-3 shrink-0">
+        <div className="lg:hidden flex items-center justify-between pb-2 shrink-0">
           <div className="flex items-center gap-3 bg-slate-950/65 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-2xl shadow-xl">
             <div className="relative w-7 h-7 shrink-0">
               <Image
@@ -176,14 +176,39 @@ function LoginForm() {
           </div>
         </div>
 
+        {/* Mobile Hero Attraction */}
+        <div className="lg:hidden relative text-center py-2 px-2">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 -inset-y-1 rounded-full bg-slate-950/60 blur-2xl"
+          />
+          <div className="relative space-y-1">
+            <h2 className="text-[32px] sm:text-[40px] font-black italic tracking-tight leading-[1.02] text-white [text-shadow:_0_4px_20px_rgba(2,6,23,0.95)]">
+              Safe Journeys
+              <span className="block">Stronger</span>
+              <span className="block pr-2 bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(96,165,250,0.6)]">
+                Connections
+              </span>
+            </h2>
+            <div className="flex items-center justify-center gap-2 pt-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
+              <p className="text-[10px] sm:text-[11px] font-extrabold tracking-[0.22em] text-white uppercase [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)]">
+                COMFORT <span className="text-sky-400 mx-1">|</span> SAFETY{" "}
+                <span className="text-sky-400 mx-1">|</span> RELIABILITY
+              </p>
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
+            </div>
+          </div>
+        </div>
+
         {/* Center Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 items-center my-auto py-2 sm:py-4 lg:py-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 xl:gap-12 items-center my-auto py-2 sm:py-3 lg:py-0">
           {/* ══════════════ LEFT COLUMN: BRANDING & SHOWCASE (DESKTOP) ══════════════ */}
-          <div className="hidden lg:flex lg:col-span-7 flex-col justify-between space-y-4 lg:space-y-4 xl:space-y-6 2xl:space-y-8 pr-2 lg:pr-4">
+          <div className="hidden lg:flex lg:col-span-7 flex-col justify-between space-y-5 lg:space-y-6 xl:space-y-8 2xl:space-y-10 pr-2 lg:pr-4">
             {/* Top Left: Official 3D Metallic Emblem & Wordmark */}
             <div>
               <div className="flex items-center gap-3.5 xl:gap-4">
-                <div className="w-12 h-12 xl:w-14 xl:h-14 rounded-2xl bg-slate-950/60 backdrop-blur-xl border border-white/25 flex items-center justify-center shadow-2xl p-1.5 xl:p-2 relative group hover:border-blue-400/50 transition-colors shrink-0">
+                <div className="w-11 h-11 xl:w-13 xl:h-13 rounded-2xl bg-slate-950/60 backdrop-blur-xl border border-white/25 flex items-center justify-center shadow-2xl p-1.5 xl:p-2 relative group hover:border-blue-400/50 transition-colors shrink-0">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/rk-logo.png"
@@ -196,39 +221,52 @@ function LoginForm() {
                 </div>
 
                 <div>
-                  <h1 className="text-xl xl:text-2xl 2xl:text-3xl font-black tracking-wider text-white uppercase drop-shadow-md">
+                  <h1 className="text-lg xl:text-xl 2xl:text-2xl font-black tracking-wider text-white uppercase drop-shadow-md">
                     RK TRAVEL HUB
                   </h1>
-                  <p className="text-[10px] xl:text-[11px] font-bold tracking-[0.28em] text-blue-200 uppercase drop-shadow mt-0.5">
+                  <p className="text-[9.5px] xl:text-[10.5px] font-bold tracking-[0.28em] text-blue-200 uppercase drop-shadow mt-0.5">
                     TRAVEL BEYOND BORDERS
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Middle: Signature Headline & Slogan */}
-            <div className="space-y-3 xl:space-y-4 pt-1">
-              <div className="space-y-0.5 xl:space-y-1">
-                <h2 className="text-3xl sm:text-4xl lg:text-[40px] xl:text-[52px] 2xl:text-[62px] font-black italic text-white tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] leading-[1.05]">
-                  Safe Journeys
-                </h2>
-                <h2 className="text-3xl sm:text-4xl lg:text-[40px] xl:text-[52px] 2xl:text-[62px] font-black italic text-white tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] leading-[1.05]">
-                  Stronger
-                </h2>
-                <h2 className="text-3xl sm:text-4xl lg:text-[40px] xl:text-[52px] 2xl:text-[62px] font-black italic text-[#60A5FA] tracking-tight drop-shadow-[0_4px_20px_rgba(96,165,250,0.45)] leading-[1.05]">
-                  Connections
-                </h2>
-              </div>
+            {/* Middle: Main Attraction — Hero Headline & Slogan */}
+            <div className="relative py-2 xl:py-4">
+              {/* Ambient Cinematic Spotlight Behind Hero Text */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-8 -inset-y-4 rounded-full bg-slate-950/60 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-8 top-1/2 -translate-y-1/2 w-72 h-44 rounded-full bg-blue-500/20 blur-3xl"
+              />
 
-              {/* Tagline Divider */}
-              <div className="flex items-center gap-3 pt-2 lg:pt-2.5">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_8px_#60A5FA]" />
-                  <div className="w-8 xl:w-10 h-0.5 bg-blue-400/80 rounded-full" />
+              <div className="relative pl-5 xl:pl-6 border-l-[3px] border-sky-400/90 space-y-4 xl:space-y-5">
+                <div className="space-y-0.5 xl:space-y-1">
+                  <h2 className="lg:text-[54px] xl:text-[66px] 2xl:text-[78px] font-black italic text-white tracking-[-0.025em] [text-shadow:_0_6px_28px_rgba(2,6,23,0.92),_0_2px_8px_rgba(2,6,23,1)] leading-[0.98]">
+                    Safe Journeys
+                  </h2>
+                  <h2 className="lg:text-[54px] xl:text-[66px] 2xl:text-[78px] font-black italic text-white tracking-[-0.025em] [text-shadow:_0_6px_28px_rgba(2,6,23,0.92),_0_2px_8px_rgba(2,6,23,1)] leading-[0.98]">
+                    Stronger
+                  </h2>
+                  <h2 className="lg:text-[56px] xl:text-[68px] 2xl:text-[82px] pr-3 font-black italic tracking-[-0.025em] leading-[1.02] bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent drop-shadow-[0_0_28px_rgba(96,165,250,0.65)]">
+                    Connections
+                  </h2>
                 </div>
-                <p className="text-[11px] xl:text-xs font-bold tracking-[0.25em] text-slate-100 uppercase drop-shadow">
-                  COMFORT &nbsp;|&nbsp; SAFETY &nbsp;|&nbsp; RELIABILITY
-                </p>
+
+                {/* Highlighted Tagline Divider */}
+                <div className="flex items-center gap-3.5 pt-1">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_12px_#38BDF8] ring-4 ring-sky-400/20" />
+                    <span className="w-10 xl:w-14 h-[2px] bg-gradient-to-r from-sky-400 to-blue-500/20 rounded-full" />
+                  </div>
+                  <p className="text-xs xl:text-sm font-extrabold tracking-[0.28em] text-white uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.98)]">
+                    COMFORT <span className="text-sky-400 mx-1.5">|</span> SAFETY{" "}
+                    <span className="text-sky-400 mx-1.5">|</span> RELIABILITY
+                  </p>
+                </div>
               </div>
             </div>
 
