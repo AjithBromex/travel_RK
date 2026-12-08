@@ -153,23 +153,31 @@ function LoginForm() {
       </div>
 
       {/* ─── 2. Responsive Canvas (Desktop Split & Mobile Stack) ─── */}
-      <div className="relative z-10 w-full max-w-[1440px] min-h-[100dvh] lg:h-full lg:max-h-screen mx-auto p-3 sm:p-5 lg:px-8 lg:py-3 xl:px-12 xl:py-5 2xl:px-16 2xl:py-8 flex flex-col justify-between">
-        {/* Mobile Header Bar */}
-        <div className="lg:hidden flex items-center justify-between pb-2 shrink-0">
-          <div className="flex items-center gap-3 bg-slate-950/65 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-2xl shadow-xl">
-            <div className="relative w-7 h-7 shrink-0">
+      <div className="relative z-10 w-full max-w-[1440px] min-h-[100dvh] lg:h-full lg:max-h-screen mx-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-10 lg:py-6 xl:px-14 xl:py-8 2xl:px-16 2xl:py-10 flex flex-col justify-center">
+        {/* Mobile Header Bar (Boxless & Highlighted) */}
+        <div className="lg:hidden flex items-center justify-center pb-2 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full bg-sky-400/40 blur-lg scale-125"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-1 rounded-full bg-white/20 blur-sm"
+              />
               <Image
                 src="/images/rk-logo.png"
                 alt="RK Logo"
                 fill
-                className="object-contain drop-shadow"
+                className="relative object-contain drop-shadow-[0_0_14px_rgba(96,165,250,0.85)]"
               />
             </div>
             <div>
-              <p className="text-xs font-black text-white tracking-wider uppercase">
+              <p className="text-sm font-black text-white tracking-wider uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.95)]">
                 RK TRAVEL HUB
               </p>
-              <p className="text-[8px] font-bold text-blue-200 tracking-[0.2em] uppercase">
+              <p className="text-[9px] font-bold text-sky-200 tracking-[0.22em] uppercase [text-shadow:_0_1px_6px_rgba(2,6,23,0.95)]">
                 TRAVEL BEYOND BORDERS
               </p>
             </div>
@@ -177,7 +185,7 @@ function LoginForm() {
         </div>
 
         {/* Mobile Hero Attraction */}
-        <div className="lg:hidden relative text-center py-2 px-2">
+        <div className="lg:hidden relative text-center py-2 px-2 mb-2">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-4 -inset-y-1 rounded-full bg-slate-950/60 blur-2xl"
@@ -202,37 +210,41 @@ function LoginForm() {
         </div>
 
         {/* Center Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 xl:gap-12 items-center my-auto py-2 sm:py-3 lg:py-0">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 items-center my-auto">
           {/* ══════════════ LEFT COLUMN: BRANDING & SHOWCASE (DESKTOP) ══════════════ */}
-          <div className="hidden lg:flex lg:col-span-7 flex-col justify-between space-y-5 lg:space-y-6 xl:space-y-8 2xl:space-y-10 pr-2 lg:pr-4">
-            {/* Top Left: Official 3D Metallic Emblem & Wordmark */}
-            <div>
-              <div className="flex items-center gap-3.5 xl:gap-4">
-                <div className="w-11 h-11 xl:w-13 xl:h-13 rounded-2xl bg-slate-950/60 backdrop-blur-xl border border-white/25 flex items-center justify-center shadow-2xl p-1.5 xl:p-2 relative group hover:border-blue-400/50 transition-colors shrink-0">
-                  <div className="relative w-full h-full">
-                    <Image
-                      src="/images/rk-logo.png"
-                      alt="RK Monogram"
-                      fill
-                      priority
-                      className="object-contain drop-shadow-[0_4px_12px_rgba(59,130,246,0.35)]"
-                    />
-                  </div>
-                </div>
+          <div className="hidden lg:flex lg:col-span-7 flex-col justify-between gap-7 xl:gap-9 2xl:gap-11 pr-2 xl:pr-6">
+            {/* Top Left: Highlighted Boxless 3D Emblem & Wordmark */}
+            <div className="flex items-center gap-4 xl:gap-5">
+              <div className="relative w-14 h-14 xl:w-16 xl:h-16 2xl:w-[72px] 2xl:h-[72px] shrink-0 flex items-center justify-center group">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-sky-400/40 blur-xl scale-125 group-hover:bg-sky-300/60 group-hover:scale-150 transition-all duration-300"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-1.5 rounded-full bg-white/25 blur-md"
+                />
+                <Image
+                  src="/images/rk-logo.png"
+                  alt="RK Monogram"
+                  fill
+                  priority
+                  className="relative object-contain drop-shadow-[0_0_20px_rgba(96,165,250,0.85)] group-hover:scale-105 transition-transform duration-300"
+                />
+              </div>
 
-                <div>
-                  <h1 className="text-lg xl:text-xl 2xl:text-2xl font-black tracking-wider text-white uppercase drop-shadow-md">
-                    RK TRAVEL HUB
-                  </h1>
-                  <p className="text-[9.5px] xl:text-[10.5px] font-bold tracking-[0.28em] text-blue-200 uppercase drop-shadow mt-0.5">
-                    TRAVEL BEYOND BORDERS
-                  </p>
-                </div>
+              <div>
+                <h1 className="text-xl xl:text-2xl 2xl:text-[26px] font-black tracking-wider text-white uppercase [text-shadow:_0_2px_14px_rgba(2,6,23,0.95)] drop-shadow-[0_0_14px_rgba(96,165,250,0.45)]">
+                  RK TRAVEL HUB
+                </h1>
+                <p className="text-[10px] xl:text-[11px] font-bold tracking-[0.28em] text-sky-200 uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.95)] mt-0.5">
+                  TRAVEL BEYOND BORDERS
+                </p>
               </div>
             </div>
 
             {/* Middle: Main Attraction — Hero Headline & Slogan */}
-            <div className="relative py-2 xl:py-4">
+            <div className="relative py-1 xl:py-2">
               {/* Ambient Cinematic Spotlight Behind Hero Text */}
               <div
                 aria-hidden="true"
@@ -271,12 +283,12 @@ function LoginForm() {
             </div>
 
             {/* Bottom: 4 Key Value Features (Clean Floating 3D Icons + Seamless Contrast Scrim) */}
-            <div className="relative pt-3 xl:pt-5">
+            <div className="relative pt-1 xl:pt-2">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-x-6 -inset-y-3 rounded-full bg-slate-950/65 blur-2xl"
               />
-              <div className="relative grid grid-cols-2 xl:grid-cols-4 gap-4 xl:gap-5">
+              <div className="relative grid grid-cols-2 xl:grid-cols-4 gap-5 xl:gap-6">
                 <div className="flex items-center gap-3 group">
                   <div className="relative flex items-center justify-center shrink-0">
                     <span className="absolute inset-0 rounded-full bg-blue-500/45 blur-xl scale-125 group-hover:bg-blue-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
@@ -345,13 +357,17 @@ function LoginForm() {
             <div className="w-full max-w-[390px] lg:max-w-[400px] xl:max-w-[430px] bg-white/85 sm:bg-white/90 backdrop-blur-2xl p-4 sm:p-6 lg:p-5 xl:p-7 2xl:p-8 rounded-[24px] sm:rounded-[30px] xl:rounded-[36px] border border-white/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.4)] relative overflow-hidden transition-all">
               {/* Card Header with User's Official RK Logo */}
               <div className="mb-3 lg:mb-3 xl:mb-4 text-center">
-                <div className="relative w-11 h-11 lg:w-11 lg:h-11 xl:w-13 xl:h-13 mx-auto mb-1.5 flex items-center justify-center">
+                <div className="relative w-12 h-12 xl:w-14 xl:h-14 mx-auto mb-2 flex items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full bg-blue-400/20 blur-md scale-110"
+                  />
                   <Image
                     src="/images/rk-logo.png"
                     alt="RK Travel Hub Logo"
                     fill
                     priority
-                    className="object-contain drop-shadow-md"
+                    className="relative object-contain drop-shadow-[0_4px_12px_rgba(37,99,235,0.25)]"
                   />
                 </div>
 
