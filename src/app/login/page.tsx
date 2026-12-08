@@ -232,65 +232,71 @@ function LoginForm() {
               </div>
             </div>
 
-            {/* Bottom: 4 Key Value Features (Clean Floating 3D Icons + Highlighting Glow) */}
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 xl:gap-5 pt-3 xl:pt-5">
-              <div className="flex items-center gap-3 group">
-                <div className="relative flex items-center justify-center shrink-0">
-                  <span className="absolute inset-0 rounded-full bg-blue-500/45 blur-xl scale-125 group-hover:bg-blue-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                  <IsoBusIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(96,165,250,0.85)] group-hover:scale-110 transition-transform duration-300" />
+            {/* Bottom: 4 Key Value Features (Clean Floating 3D Icons + Seamless Contrast Scrim) */}
+            <div className="relative pt-3 xl:pt-5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-6 -inset-y-3 rounded-full bg-slate-950/65 blur-2xl"
+              />
+              <div className="relative grid grid-cols-2 xl:grid-cols-4 gap-4 xl:gap-5">
+                <div className="flex items-center gap-3 group">
+                  <div className="relative flex items-center justify-center shrink-0">
+                    <span className="absolute inset-0 rounded-full bg-blue-500/45 blur-xl scale-125 group-hover:bg-blue-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
+                    <IsoBusIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(96,165,250,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(96,165,250,0.55)] truncate">
+                      Modern Fleet
+                    </p>
+                    <p className="text-[11px] xl:text-xs font-semibold text-blue-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                      Well maintained
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_0_10px_rgba(96,165,250,0.65)] truncate">
-                    Modern Fleet
-                  </p>
-                  <p className="text-[11px] xl:text-xs font-semibold text-blue-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] truncate">
-                    Well maintained
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-3 group">
-                <div className="relative flex items-center justify-center shrink-0">
-                  <span className="absolute inset-0 rounded-full bg-emerald-500/45 blur-xl scale-125 group-hover:bg-emerald-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                  <IsoShieldIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(52,211,153,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                <div className="flex items-center gap-3 group">
+                  <div className="relative flex items-center justify-center shrink-0">
+                    <span className="absolute inset-0 rounded-full bg-emerald-500/45 blur-xl scale-125 group-hover:bg-emerald-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
+                    <IsoShieldIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(52,211,153,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(52,211,153,0.55)] truncate">
+                      Safe Travel
+                    </p>
+                    <p className="text-[11px] xl:text-xs font-semibold text-emerald-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                      Safety priority
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_0_10px_rgba(52,211,153,0.65)] truncate">
-                    Safe Travel
-                  </p>
-                  <p className="text-[11px] xl:text-xs font-semibold text-emerald-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] truncate">
-                    Safety priority
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-3 group">
-                <div className="relative flex items-center justify-center shrink-0">
-                  <span className="absolute inset-0 rounded-full bg-purple-500/45 blur-xl scale-125 group-hover:bg-purple-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                  <IsoUsersIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(192,132,252,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                <div className="flex items-center gap-3 group">
+                  <div className="relative flex items-center justify-center shrink-0">
+                    <span className="absolute inset-0 rounded-full bg-purple-500/45 blur-xl scale-125 group-hover:bg-purple-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
+                    <IsoUsersIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(192,132,252,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(192,132,252,0.55)] truncate">
+                      Reliable Service
+                    </p>
+                    <p className="text-[11px] xl:text-xs font-semibold text-purple-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                      Trusted by many
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_0_10px_rgba(192,132,252,0.65)] truncate">
-                    Reliable Service
-                  </p>
-                  <p className="text-[11px] xl:text-xs font-semibold text-purple-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] truncate">
-                    Trusted by many
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-3 group">
-                <div className="relative flex items-center justify-center shrink-0">
-                  <span className="absolute inset-0 rounded-full bg-sky-400/45 blur-xl scale-125 group-hover:bg-sky-300/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                  <IsoMapPinIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(56,189,248,0.85)] group-hover:scale-110 transition-transform duration-300" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_0_10px_rgba(56,189,248,0.65)] truncate">
-                    Pan India
-                  </p>
-                  <p className="text-[11px] xl:text-xs font-semibold text-sky-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] truncate">
-                    Beyond borders
-                  </p>
+                <div className="flex items-center gap-3 group">
+                  <div className="relative flex items-center justify-center shrink-0">
+                    <span className="absolute inset-0 rounded-full bg-sky-400/45 blur-xl scale-125 group-hover:bg-sky-300/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
+                    <IsoMapPinIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(56,189,248,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(56,189,248,0.55)] truncate">
+                      Pan India
+                    </p>
+                    <p className="text-[11px] xl:text-xs font-semibold text-sky-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                      Beyond borders
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
