@@ -21,6 +21,12 @@ import {
 } from 'lucide-react';
 import { auth } from '@/lib/firebase/config';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import {
+  IsoKeyIcon,
+  IsoActivityIcon,
+  IsoDatabaseIcon,
+  IsoServerIcon,
+} from '@/components/icons/IsometricIcons';
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -194,8 +200,8 @@ export default function AdminLogin() {
             {/* 4 Feature Value Pills */}
             <div className="grid grid-cols-2 gap-2.5 xl:gap-3.5 pt-2 xl:pt-4 max-w-xl">
               <div className="bg-slate-900/60 backdrop-blur-md border border-white/10 rounded-xl xl:rounded-2xl p-3 xl:p-4 flex items-center gap-3 shadow-lg hover:border-white/20 transition-all">
-                <div className="w-8 h-8 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0 border border-blue-400/20">
-                  <KeyRound className="w-4 h-4 xl:w-5 xl:h-5 stroke-[2.2]" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0 border border-blue-400/20">
+                  <IsoKeyIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Super Admin Role</p>
@@ -204,8 +210,8 @@ export default function AdminLogin() {
               </div>
 
               <div className="bg-slate-900/60 backdrop-blur-md border border-white/10 rounded-xl xl:rounded-2xl p-3 xl:p-4 flex items-center gap-3 shadow-lg hover:border-white/20 transition-all">
-                <div className="w-8 h-8 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-400/20">
-                  <Activity className="w-4 h-4 xl:w-5 xl:h-5 stroke-[2.2]" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0 border border-emerald-400/20">
+                  <IsoActivityIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Live Dispatch Sync</p>
@@ -214,8 +220,8 @@ export default function AdminLogin() {
               </div>
 
               <div className="bg-slate-900/60 backdrop-blur-md border border-white/10 rounded-xl xl:rounded-2xl p-3 xl:p-4 flex items-center gap-3 shadow-lg hover:border-white/20 transition-all">
-                <div className="w-8 h-8 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-400/20">
-                  <Database className="w-4 h-4 xl:w-5 xl:h-5 stroke-[2.2]" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-indigo-500/15 flex items-center justify-center shrink-0 border border-indigo-400/20">
+                  <IsoDatabaseIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Unified Data Ledger</p>
@@ -224,8 +230,8 @@ export default function AdminLogin() {
               </div>
 
               <div className="bg-slate-900/60 backdrop-blur-md border border-white/10 rounded-xl xl:rounded-2xl p-3 xl:p-4 flex items-center gap-3 shadow-lg hover:border-white/20 transition-all">
-                <div className="w-8 h-8 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0 border border-sky-400/20">
-                  <Server className="w-4 h-4 xl:w-5 xl:h-5 stroke-[2.2]" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-sky-500/15 flex items-center justify-center shrink-0 border border-sky-400/20">
+                  <IsoServerIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Cloud Backed</p>

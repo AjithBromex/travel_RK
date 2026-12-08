@@ -23,6 +23,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/firebase/AuthContext";
 import { getFriendlyAuthErrorMessage } from "@/lib/firebase/auth";
+import {
+  IsoBusIcon,
+  IsoShieldIcon,
+  IsoUsersIcon,
+  IsoMapPinIcon,
+} from "@/components/icons/IsometricIcons";
 
 function LoginForm() {
   const router = useRouter();
@@ -229,8 +235,8 @@ function LoginForm() {
             {/* Bottom: 4 Key Value Feature Pills */}
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 xl:gap-3 pt-2 xl:pt-4">
               <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-8 h-8 xl:w-9 xl:h-9 rounded-lg xl:rounded-xl bg-blue-500/20 text-blue-300 flex items-center justify-center shrink-0 border border-blue-400/30">
-                  <Bus className="w-4 h-4 xl:w-4.5 xl:h-4.5" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0 border border-blue-400/30">
+                  <IsoBusIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Modern Fleet</p>
@@ -239,8 +245,8 @@ function LoginForm() {
               </div>
 
               <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-8 h-8 xl:w-9 xl:h-9 rounded-lg xl:rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-400/30">
-                  <Shield className="w-4 h-4 xl:w-4.5 xl:h-4.5" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0 border border-emerald-400/30">
+                  <IsoShieldIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Safe Travel</p>
@@ -249,8 +255,8 @@ function LoginForm() {
               </div>
 
               <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-8 h-8 xl:w-9 xl:h-9 rounded-lg xl:rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center shrink-0 border border-purple-400/30">
-                  <Users className="w-4 h-4 xl:w-4.5 xl:h-4.5" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-purple-500/15 flex items-center justify-center shrink-0 border border-purple-400/30">
+                  <IsoUsersIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Reliable Service</p>
@@ -259,8 +265,8 @@ function LoginForm() {
               </div>
 
               <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-8 h-8 xl:w-9 xl:h-9 rounded-lg xl:rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-400/30">
-                  <MapPin className="w-4 h-4 xl:w-4.5 xl:h-4.5" />
+                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-sky-500/15 flex items-center justify-center shrink-0 border border-sky-400/30">
+                  <IsoMapPinIcon className="w-6 h-6 xl:w-7 xl:h-7" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] xl:text-xs font-bold text-white truncate">Pan India</p>

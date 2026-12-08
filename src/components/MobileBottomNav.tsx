@@ -21,6 +21,14 @@ import {
   Database,
   MessageSquare,
 } from "lucide-react";
+import {
+  IsoMapPinIcon,
+  IsoBusIcon,
+  IsoWalletIcon,
+  IsoReceiptIcon,
+  IsoBellIcon,
+  IsoSettingsIcon,
+} from "@/components/icons/IsometricIcons";
 
 export default function MobileBottomNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
@@ -33,10 +41,10 @@ export default function MobileBottomNav({ isAdmin = false }: { isAdmin?: boolean
 
   // Primary 4 Tabs shown in the Bottom Bar
   const primaryUserTabs = [
-    { name: "Trips", href: "/travel/trips", icon: MapPin },
-    { name: "Fleet", href: "/travel/vehicles", icon: Bus },
-    { name: "Payments", href: "/travel/payments", icon: CreditCard },
-    { name: "Expenses", href: "/travel/expenses", icon: Receipt },
+    { name: "Trips", href: "/travel/trips", icon: IsoMapPinIcon },
+    { name: "Fleet", href: "/travel/vehicles", icon: IsoBusIcon },
+    { name: "Payments", href: "/travel/payments", icon: IsoWalletIcon },
+    { name: "Expenses", href: "/travel/expenses", icon: IsoReceiptIcon },
   ];
 
   const primaryAdminTabs = [
@@ -48,8 +56,8 @@ export default function MobileBottomNav({ isAdmin = false }: { isAdmin?: boolean
 
   // Secondary pages accessible via the 5th "More" tab
   const moreUserPages = [
-    { name: "Reminders", href: "/travel/reminders", icon: Bell, desc: "Vehicle compliance & alerts" },
-    { name: "Settings", href: "/travel/settings", icon: Settings, desc: "Agency preferences & credentials" },
+    { name: "Reminders", href: "/travel/reminders", icon: IsoBellIcon, desc: "Vehicle compliance & alerts" },
+    { name: "Settings", href: "/travel/settings", icon: IsoSettingsIcon, desc: "Agency preferences & credentials" },
   ];
 
   const moreAdminPages = [

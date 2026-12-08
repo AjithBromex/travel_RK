@@ -4,16 +4,15 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { X, ShieldCheck } from "lucide-react";
 import {
-  Bus,
-  Car,
-  Wallet,
-  Receipt,
-  Bell,
-  Settings,
-  X,
-  ShieldCheck,
-} from "lucide-react";
+  IsoBusIcon,
+  IsoMapPinIcon,
+  IsoWalletIcon,
+  IsoReceiptIcon,
+  IsoBellIcon,
+  IsoSettingsIcon,
+} from "@/components/icons/IsometricIcons";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -23,12 +22,12 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { name: "Trips", href: "/travel/trips", icon: Bus },
-  { name: "Vehicles", href: "/travel/vehicles", icon: Car },
-  { name: "Payments", href: "/travel/payments", icon: Wallet },
-  { name: "Expenses", href: "/travel/expenses", icon: Receipt },
-  { name: "Reminders", href: "/travel/reminders", icon: Bell },
-  { name: "Settings", href: "/travel/settings", icon: Settings },
+  { name: "Trips", href: "/travel/trips", icon: IsoMapPinIcon },
+  { name: "Vehicles", href: "/travel/vehicles", icon: IsoBusIcon },
+  { name: "Payments", href: "/travel/payments", icon: IsoWalletIcon },
+  { name: "Expenses", href: "/travel/expenses", icon: IsoReceiptIcon },
+  { name: "Reminders", href: "/travel/reminders", icon: IsoBellIcon },
+  { name: "Settings", href: "/travel/settings", icon: IsoSettingsIcon },
 ];
 
 

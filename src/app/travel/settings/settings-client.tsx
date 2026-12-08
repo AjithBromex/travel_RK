@@ -38,6 +38,12 @@ import {
 } from "lucide-react";
 import { capitalizeWords } from "@/lib/utils";
 import {
+  IsoActivityIcon,
+  IsoBusIcon,
+  IsoMapPinIcon,
+  IsoBellIcon,
+} from "@/components/icons/IsometricIcons";
+import {
   getLocalData,
   getStoredTrips,
   getStoredVehicles,
@@ -468,8 +474,8 @@ export default function SettingsClient({
             {/* Header */}
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 shadow-2xs">
-                  <Activity className="w-4.5 h-4.5" />
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center shrink-0 shadow-2xs">
+                  <IsoActivityIcon className="w-6 h-6" />
                 </div>
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
@@ -493,8 +499,8 @@ export default function SettingsClient({
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     Fleet
                   </span>
-                  <div className="w-7 h-7 rounded-xl bg-blue-100/70 text-blue-600 flex items-center justify-center">
-                    <Bus className="w-3.5 h-3.5" />
+                  <div className="w-8 h-8 rounded-xl bg-blue-100/70 flex items-center justify-center">
+                    <IsoBusIcon className="w-5 h-5" />
                   </div>
                 </div>
                 <p className="text-xl sm:text-2xl font-black text-slate-900 mt-2 font-mono-nums">
@@ -519,8 +525,8 @@ export default function SettingsClient({
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     Trips
                   </span>
-                  <div className="w-7 h-7 rounded-xl bg-indigo-100/70 text-indigo-600 flex items-center justify-center">
-                    <TrendingUp className="w-3.5 h-3.5" />
+                  <div className="w-8 h-8 rounded-xl bg-indigo-100/70 flex items-center justify-center">
+                    <IsoMapPinIcon className="w-5 h-5" />
                   </div>
                 </div>
                 <p className="text-xl sm:text-2xl font-black text-slate-900 mt-2 font-mono-nums">
@@ -541,8 +547,8 @@ export default function SettingsClient({
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     Reminders
                   </span>
-                  <div className="w-7 h-7 rounded-xl bg-amber-100/70 text-amber-600 flex items-center justify-center">
-                    <Bell className="w-3.5 h-3.5" />
+                  <div className="w-8 h-8 rounded-xl bg-amber-100/70 flex items-center justify-center">
+                    <IsoBellIcon className="w-5 h-5" />
                   </div>
                 </div>
                 <p className="text-xl sm:text-2xl font-black text-amber-700 mt-2 font-mono-nums">

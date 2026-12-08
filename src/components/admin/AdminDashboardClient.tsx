@@ -20,6 +20,14 @@ import {
   Loader2,
 } from 'lucide-react';
 import { inr } from '@/lib/admin/modules';
+import {
+  IsoWalletIcon,
+  IsoBusIcon,
+  IsoShieldIcon,
+  IsoBellIcon,
+  IsoReceiptIcon,
+  IsoActivityIcon,
+} from '@/components/icons/IsometricIcons';
 import { fetchAdminRows, deleteAdminRow } from '@/lib/admin/admin-client-service';
 import { subscribeDataChanged } from '@/lib/storage-sync';
 import { db } from '@/lib/firebase/config';
@@ -275,8 +283,8 @@ export default function AdminDashboardClient({ initialData }: Props) {
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                 Cash in Hand
               </span>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                <IsoWalletIcon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
             </div>
             <p className="text-base sm:text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight truncate">
@@ -293,8 +301,8 @@ export default function AdminDashboardClient({ initialData }: Props) {
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                 Billings
               </span>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Bus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                <IsoBusIcon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
             </div>
             <p className="text-base sm:text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight truncate">
@@ -311,8 +319,8 @@ export default function AdminDashboardClient({ initialData }: Props) {
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                 Collections
               </span>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                <IsoShieldIcon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
             </div>
             <p className="text-base sm:text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight truncate">
@@ -329,8 +337,8 @@ export default function AdminDashboardClient({ initialData }: Props) {
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                 To Collect
               </span>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
+                <IsoBellIcon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
             </div>
             <p className="text-base sm:text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight truncate">
@@ -347,8 +355,8 @@ export default function AdminDashboardClient({ initialData }: Props) {
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                 Expenses
               </span>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-rose-50 flex items-center justify-center shrink-0">
+                <IsoReceiptIcon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
             </div>
             <p className="text-base sm:text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight truncate">
@@ -365,8 +373,8 @@ export default function AdminDashboardClient({ initialData }: Props) {
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                 Net Profit
               </span>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                <IsoActivityIcon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
             </div>
             <p className={`text-base sm:text-lg lg:text-xl font-extrabold tracking-tight truncate ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
