@@ -232,45 +232,53 @@ function LoginForm() {
               </div>
             </div>
 
-            {/* Bottom: 4 Key Value Feature Pills */}
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 xl:gap-3 pt-2 xl:pt-4">
-              <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0 border border-blue-400/30">
-                  <IsoBusIcon className="w-6 h-6 xl:w-7 xl:h-7" />
-                </div>
+            {/* Bottom: 4 Key Value Features (Clean Floating 3D Icons + Text) */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 xl:gap-5 pt-3 xl:pt-5">
+              <div className="flex items-center gap-3 group">
+                <IsoBusIcon className="w-9 h-9 xl:w-11 xl:h-11 shrink-0 drop-shadow-[0_6px_14px_rgba(59,130,246,0.45)] group-hover:scale-105 transition-transform" />
                 <div className="min-w-0">
-                  <p className="text-[11px] xl:text-xs font-bold text-white truncate">Modern Fleet</p>
-                  <p className="text-[9px] xl:text-[10px] text-slate-300 truncate">Well maintained</p>
+                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] truncate">
+                    Modern Fleet
+                  </p>
+                  <p className="text-[11px] xl:text-xs font-medium text-slate-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)] truncate">
+                    Well maintained
+                  </p>
                 </div>
               </div>
 
-              <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0 border border-emerald-400/30">
-                  <IsoShieldIcon className="w-6 h-6 xl:w-7 xl:h-7" />
-                </div>
+              <div className="flex items-center gap-3 group">
+                <IsoShieldIcon className="w-9 h-9 xl:w-11 xl:h-11 shrink-0 drop-shadow-[0_6px_14px_rgba(16,185,129,0.45)] group-hover:scale-105 transition-transform" />
                 <div className="min-w-0">
-                  <p className="text-[11px] xl:text-xs font-bold text-white truncate">Safe Travel</p>
-                  <p className="text-[9px] xl:text-[10px] text-slate-300 truncate">Safety priority</p>
+                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] truncate">
+                    Safe Travel
+                  </p>
+                  <p className="text-[11px] xl:text-xs font-medium text-slate-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)] truncate">
+                    Safety priority
+                  </p>
                 </div>
               </div>
 
-              <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-purple-500/15 flex items-center justify-center shrink-0 border border-purple-400/30">
-                  <IsoUsersIcon className="w-6 h-6 xl:w-7 xl:h-7" />
-                </div>
+              <div className="flex items-center gap-3 group">
+                <IsoUsersIcon className="w-9 h-9 xl:w-11 xl:h-11 shrink-0 drop-shadow-[0_6px_14px_rgba(168,85,247,0.45)] group-hover:scale-105 transition-transform" />
                 <div className="min-w-0">
-                  <p className="text-[11px] xl:text-xs font-bold text-white truncate">Reliable Service</p>
-                  <p className="text-[9px] xl:text-[10px] text-slate-300 truncate">Trusted by many</p>
+                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] truncate">
+                    Reliable Service
+                  </p>
+                  <p className="text-[11px] xl:text-xs font-medium text-slate-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)] truncate">
+                    Trusted by many
+                  </p>
                 </div>
               </div>
 
-              <div className="bg-slate-950/50 backdrop-blur-md border border-white/15 rounded-xl xl:rounded-2xl p-2.5 xl:p-3 flex items-center gap-2.5 xl:gap-3 shadow-xl hover:border-white/30 transition-all">
-                <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-lg xl:rounded-xl bg-sky-500/15 flex items-center justify-center shrink-0 border border-sky-400/30">
-                  <IsoMapPinIcon className="w-6 h-6 xl:w-7 xl:h-7" />
-                </div>
+              <div className="flex items-center gap-3 group">
+                <IsoMapPinIcon className="w-9 h-9 xl:w-11 xl:h-11 shrink-0 drop-shadow-[0_6px_14px_rgba(56,189,248,0.45)] group-hover:scale-105 transition-transform" />
                 <div className="min-w-0">
-                  <p className="text-[11px] xl:text-xs font-bold text-white truncate">Pan India</p>
-                  <p className="text-[9px] xl:text-[10px] text-slate-300 truncate">Beyond borders</p>
+                  <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] truncate">
+                    Pan India
+                  </p>
+                  <p className="text-[11px] xl:text-xs font-medium text-slate-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)] truncate">
+                    Beyond borders
+                  </p>
                 </div>
               </div>
             </div>
