@@ -164,19 +164,17 @@ export default function AdminTopbar() {
             >
               {navItems.map((item) => {
                 const active = isNavActive(item.href);
-                const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     prefetch={true}
-                    className={`inline-flex items-center gap-1.5 px-2.5 2xl:px-3.5 py-1 2xl:py-1.5 rounded-full text-[11px] 2xl:text-xs font-bold transition-all whitespace-nowrap ${
+                    className={`inline-flex items-center px-3 2xl:px-4 py-1 2xl:py-1.5 rounded-full text-[11px] 2xl:text-xs font-bold transition-all whitespace-nowrap ${
                       active
                         ? 'bg-[#0D62FE] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
                     <span>{item.name}</span>
                   </Link>
                 );
