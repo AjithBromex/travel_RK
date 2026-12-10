@@ -298,7 +298,13 @@ export default function Topbar({ onToggleMobileSidebar }: TopbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 pt-3 sm:pt-4 pb-2 px-3 sm:px-6 lg:px-8 bg-transparent">
+    <header
+      className={`sticky top-0 z-40 pt-3 sm:pt-4 pb-2.5 px-3 sm:px-6 lg:px-8 transition-all duration-300 ${
+        scrolled
+          ? "bg-[#F4F7FB]/70 backdrop-blur-xl border-b border-slate-200/60 shadow-[0_8px_28px_-12px_rgba(15,23,42,0.12)]"
+          : "bg-transparent border-b border-transparent"
+      }`}
+    >
       <div className="max-w-[1520px] mx-auto flex flex-col gap-2">
         {/* Main Floating Row */}
         <div className="flex items-center justify-between gap-3 w-full">
