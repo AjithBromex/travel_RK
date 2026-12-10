@@ -154,30 +154,26 @@ function LoginForm() {
 
       {/* ─── 2. Responsive Canvas (Desktop Split & Mobile Stack) ─── */}
       <div className="relative z-10 w-full max-w-[1440px] min-h-[100dvh] lg:h-full lg:max-h-screen mx-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-10 lg:py-6 xl:px-14 xl:py-8 2xl:px-16 2xl:py-10 flex flex-col justify-center">
-        {/* Mobile Header Bar (Boxless & Highlighted) */}
+        {/* Mobile Header Bar (Boxless & Refined Glow) */}
         <div className="lg:hidden flex items-center justify-center pb-2 shrink-0">
           <div className="flex items-center gap-3">
             <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-full bg-sky-400/40 blur-lg scale-125"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-1 rounded-full bg-white/20 blur-sm"
+                className="pointer-events-none absolute inset-0 rounded-full bg-white/20 blur-lg scale-115"
               />
               <Image
                 src="/images/rk-logo.png"
                 alt="RK Logo"
                 fill
-                className="relative object-contain drop-shadow-[0_0_14px_rgba(96,165,250,0.85)]"
+                className="relative object-contain drop-shadow-[0_4px_12px_rgba(2,6,23,0.7)]"
               />
             </div>
             <div>
-              <p className="text-sm font-black text-white tracking-wider uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.95)]">
+              <p className="text-sm font-extrabold text-white tracking-[0.12em] uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.9)]">
                 RK TRAVEL HUB
               </p>
-              <p className="text-[9px] font-bold text-sky-200 tracking-[0.22em] uppercase [text-shadow:_0_1px_6px_rgba(2,6,23,0.95)]">
+              <p className="text-[9px] font-semibold text-slate-300 tracking-[0.24em] uppercase [text-shadow:_0_1px_6px_rgba(2,6,23,0.9)]">
                 TRAVEL BEYOND BORDERS
               </p>
             </div>
@@ -188,23 +184,23 @@ function LoginForm() {
         <div className="lg:hidden relative text-center py-2 px-2 mb-2">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 -inset-y-1 rounded-full bg-slate-950/60 blur-2xl"
+            className="pointer-events-none absolute inset-x-4 -inset-y-1 rounded-full bg-slate-950/55 blur-2xl"
           />
           <div className="relative space-y-1">
-            <h2 className="text-[32px] sm:text-[40px] font-black italic tracking-tight leading-[1.02] text-white [text-shadow:_0_4px_20px_rgba(2,6,23,0.95)]">
+            <h2 className="text-[32px] sm:text-[40px] font-black italic tracking-tight leading-[1.02] text-white [text-shadow:_0_4px_20px_rgba(2,6,23,0.9)]">
               Safe Journeys
               <span className="block">Stronger</span>
-              <span className="block pr-2 bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(96,165,250,0.6)]">
+              <span className="block pr-2 bg-gradient-to-r from-sky-200 via-sky-300 to-blue-300 bg-clip-text text-transparent drop-shadow-[0_4px_16px_rgba(2,6,23,0.75)]">
                 Connections
               </span>
             </h2>
-            <div className="flex items-center justify-center gap-2 pt-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
-              <p className="text-[10px] sm:text-[11px] font-extrabold tracking-[0.22em] text-white uppercase [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)]">
-                COMFORT <span className="text-sky-400 mx-1">|</span> SAFETY{" "}
-                <span className="text-sky-400 mx-1">|</span> RELIABILITY
+            <div className="flex items-center justify-center gap-2.5 pt-1.5">
+              <span className="w-5 h-px bg-white/45" />
+              <p className="text-[10px] sm:text-[11px] font-bold tracking-[0.24em] text-slate-200 uppercase [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)]">
+                COMFORT <span className="text-white/40 mx-1">|</span> SAFETY{" "}
+                <span className="text-white/40 mx-1">|</span> RELIABILITY
               </p>
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
+              <span className="w-5 h-px bg-white/45" />
             </div>
           </div>
         </div>
@@ -213,92 +209,81 @@ function LoginForm() {
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 items-center my-auto">
           {/* ══════════════ LEFT COLUMN: BRANDING & SHOWCASE (DESKTOP) ══════════════ */}
           <div className="hidden lg:flex lg:col-span-7 flex-col justify-between gap-7 xl:gap-9 2xl:gap-11 pr-2 xl:pr-6">
-            {/* Top Left: Highlighted Boxless 3D Emblem & Wordmark */}
+            {/* Top Left: Refined Boxless 3D Emblem & Wordmark */}
             <div className="flex items-center gap-4 xl:gap-5">
               <div className="relative w-14 h-14 xl:w-16 xl:h-16 2xl:w-[72px] 2xl:h-[72px] shrink-0 flex items-center justify-center group">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full bg-sky-400/40 blur-xl scale-125 group-hover:bg-sky-300/60 group-hover:scale-150 transition-all duration-300"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-1.5 rounded-full bg-white/25 blur-md"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-white/20 blur-xl scale-115 group-hover:bg-white/25 transition-all duration-300"
                 />
                 <Image
                   src="/images/rk-logo.png"
                   alt="RK Monogram"
                   fill
                   priority
-                  className="relative object-contain drop-shadow-[0_0_20px_rgba(96,165,250,0.85)] group-hover:scale-105 transition-transform duration-300"
+                  className="relative object-contain drop-shadow-[0_6px_18px_rgba(2,6,23,0.65)] group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
 
               <div>
-                <h1 className="text-xl xl:text-2xl 2xl:text-[26px] font-black tracking-wider text-white uppercase [text-shadow:_0_2px_14px_rgba(2,6,23,0.95)] drop-shadow-[0_0_14px_rgba(96,165,250,0.45)]">
+                <h1 className="text-xl xl:text-2xl 2xl:text-[26px] font-extrabold tracking-[0.14em] text-white uppercase [text-shadow:_0_2px_14px_rgba(2,6,23,0.9)]">
                   RK TRAVEL HUB
                 </h1>
-                <p className="text-[10px] xl:text-[11px] font-bold tracking-[0.28em] text-sky-200 uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.95)] mt-0.5">
+                <p className="text-[10px] xl:text-[11px] font-semibold tracking-[0.26em] text-slate-300 uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.9)] mt-0.5">
                   TRAVEL BEYOND BORDERS
                 </p>
               </div>
             </div>
 
-            {/* Middle: Main Attraction — Hero Headline & Slogan */}
+            {/* Middle: Main Attraction — Editorial Hero Headline & Slogan */}
             <div className="relative py-1 xl:py-2">
-              {/* Ambient Cinematic Spotlight Behind Hero Text */}
+              {/* Soft Atmospheric Contrast Scrim */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-8 -inset-y-4 rounded-full bg-slate-950/60 blur-3xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-8 top-1/2 -translate-y-1/2 w-72 h-44 rounded-full bg-blue-500/20 blur-3xl"
+                className="pointer-events-none absolute -inset-x-8 -inset-y-4 rounded-full bg-slate-950/55 blur-3xl"
               />
 
-              <div className="relative pl-5 xl:pl-6 border-l-[3px] border-sky-400/90 space-y-4 xl:space-y-5">
+              <div className="relative pl-5 xl:pl-6 border-l-2 border-white/35 space-y-4 xl:space-y-5">
                 <div className="space-y-0.5 xl:space-y-1">
-                  <h2 className="lg:text-[54px] xl:text-[66px] 2xl:text-[78px] font-black italic text-white tracking-[-0.025em] [text-shadow:_0_6px_28px_rgba(2,6,23,0.92),_0_2px_8px_rgba(2,6,23,1)] leading-[0.98]">
+                  <h2 className="lg:text-[54px] xl:text-[66px] 2xl:text-[78px] font-black italic text-white tracking-[-0.025em] [text-shadow:_0_6px_26px_rgba(2,6,23,0.88),_0_2px_6px_rgba(2,6,23,0.95)] leading-[0.98]">
                     Safe Journeys
                   </h2>
-                  <h2 className="lg:text-[54px] xl:text-[66px] 2xl:text-[78px] font-black italic text-white tracking-[-0.025em] [text-shadow:_0_6px_28px_rgba(2,6,23,0.92),_0_2px_8px_rgba(2,6,23,1)] leading-[0.98]">
+                  <h2 className="lg:text-[54px] xl:text-[66px] 2xl:text-[78px] font-black italic text-white tracking-[-0.025em] [text-shadow:_0_6px_26px_rgba(2,6,23,0.88),_0_2px_6px_rgba(2,6,23,0.95)] leading-[0.98]">
                     Stronger
                   </h2>
-                  <h2 className="lg:text-[56px] xl:text-[68px] 2xl:text-[82px] pr-3 font-black italic tracking-[-0.025em] leading-[1.02] bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent drop-shadow-[0_0_28px_rgba(96,165,250,0.65)]">
+                  <h2 className="lg:text-[56px] xl:text-[68px] 2xl:text-[82px] pr-3 font-black italic tracking-[-0.025em] leading-[1.02] bg-gradient-to-r from-sky-200 via-sky-300 to-blue-300 bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(2,6,23,0.7)]">
                     Connections
                   </h2>
                 </div>
 
-                {/* Highlighted Tagline Divider */}
+                {/* Minimalist Architectural Tagline Divider */}
                 <div className="flex items-center gap-3.5 pt-1">
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_12px_#38BDF8] ring-4 ring-sky-400/20" />
-                    <span className="w-10 xl:w-14 h-[2px] bg-gradient-to-r from-sky-400 to-blue-500/20 rounded-full" />
-                  </div>
-                  <p className="text-xs xl:text-sm font-extrabold tracking-[0.28em] text-white uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.98)]">
-                    COMFORT <span className="text-sky-400 mx-1.5">|</span> SAFETY{" "}
-                    <span className="text-sky-400 mx-1.5">|</span> RELIABILITY
+                  <span className="w-8 xl:w-12 h-px bg-white/45 shrink-0" />
+                  <p className="text-xs xl:text-sm font-bold tracking-[0.26em] text-slate-200 uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.95)]">
+                    COMFORT <span className="text-white/40 mx-1.5">|</span> SAFETY{" "}
+                    <span className="text-white/40 mx-1.5">|</span> RELIABILITY
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Bottom: 4 Key Value Features (Clean Floating 3D Icons + Seamless Contrast Scrim) */}
-            <div className="relative pt-1 xl:pt-2">
+            {/* Bottom: 4 Key Value Features (Cohesive Neutral Glow & Editorial Typography) */}
+            <div className="relative pt-2 xl:pt-3 border-t border-white/10">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-6 -inset-y-3 rounded-full bg-slate-950/65 blur-2xl"
+                className="pointer-events-none absolute -inset-x-6 -inset-y-2 rounded-full bg-slate-950/60 blur-2xl"
               />
-              <div className="relative grid grid-cols-2 xl:grid-cols-4 gap-5 xl:gap-6">
+              <div className="relative grid grid-cols-2 xl:grid-cols-4 gap-5 xl:gap-6 pt-2">
                 <div className="flex items-center gap-3 group">
                   <div className="relative flex items-center justify-center shrink-0">
-                    <span className="absolute inset-0 rounded-full bg-blue-500/45 blur-xl scale-125 group-hover:bg-blue-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                    <IsoBusIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(96,165,250,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                    <span className="absolute inset-0 rounded-full bg-white/15 blur-lg scale-110 group-hover:bg-white/25 transition-all duration-300 pointer-events-none" />
+                    <IsoBusIcon className="relative w-10 h-10 xl:w-11 xl:h-11 drop-shadow-[0_4px_12px_rgba(2,6,23,0.75)] group-hover:scale-105 transition-transform duration-300" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(96,165,250,0.55)] truncate">
+                    <p className="text-xs xl:text-sm font-bold text-white tracking-tight [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)] truncate">
                       Modern Fleet
                     </p>
-                    <p className="text-[11px] xl:text-xs font-semibold text-blue-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                    <p className="text-[11px] xl:text-xs font-medium text-slate-300 [text-shadow:_0_1px_6px_rgba(2,6,23,0.95)] truncate">
                       Well maintained
                     </p>
                   </div>
@@ -306,14 +291,14 @@ function LoginForm() {
 
                 <div className="flex items-center gap-3 group">
                   <div className="relative flex items-center justify-center shrink-0">
-                    <span className="absolute inset-0 rounded-full bg-emerald-500/45 blur-xl scale-125 group-hover:bg-emerald-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                    <IsoShieldIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(52,211,153,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                    <span className="absolute inset-0 rounded-full bg-white/15 blur-lg scale-110 group-hover:bg-white/25 transition-all duration-300 pointer-events-none" />
+                    <IsoShieldIcon className="relative w-10 h-10 xl:w-11 xl:h-11 drop-shadow-[0_4px_12px_rgba(2,6,23,0.75)] group-hover:scale-105 transition-transform duration-300" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(52,211,153,0.55)] truncate">
+                    <p className="text-xs xl:text-sm font-bold text-white tracking-tight [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)] truncate">
                       Safe Travel
                     </p>
-                    <p className="text-[11px] xl:text-xs font-semibold text-emerald-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                    <p className="text-[11px] xl:text-xs font-medium text-slate-300 [text-shadow:_0_1px_6px_rgba(2,6,23,0.95)] truncate">
                       Safety priority
                     </p>
                   </div>
@@ -321,14 +306,14 @@ function LoginForm() {
 
                 <div className="flex items-center gap-3 group">
                   <div className="relative flex items-center justify-center shrink-0">
-                    <span className="absolute inset-0 rounded-full bg-purple-500/45 blur-xl scale-125 group-hover:bg-purple-400/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                    <IsoUsersIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(192,132,252,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                    <span className="absolute inset-0 rounded-full bg-white/15 blur-lg scale-110 group-hover:bg-white/25 transition-all duration-300 pointer-events-none" />
+                    <IsoUsersIcon className="relative w-10 h-10 xl:w-11 xl:h-11 drop-shadow-[0_4px_12px_rgba(2,6,23,0.75)] group-hover:scale-105 transition-transform duration-300" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(192,132,252,0.55)] truncate">
+                    <p className="text-xs xl:text-sm font-bold text-white tracking-tight [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)] truncate">
                       Reliable Service
                     </p>
-                    <p className="text-[11px] xl:text-xs font-semibold text-purple-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                    <p className="text-[11px] xl:text-xs font-medium text-slate-300 [text-shadow:_0_1px_6px_rgba(2,6,23,0.95)] truncate">
                       Trusted by many
                     </p>
                   </div>
@@ -336,14 +321,14 @@ function LoginForm() {
 
                 <div className="flex items-center gap-3 group">
                   <div className="relative flex items-center justify-center shrink-0">
-                    <span className="absolute inset-0 rounded-full bg-sky-400/45 blur-xl scale-125 group-hover:bg-sky-300/65 group-hover:scale-150 transition-all duration-300 pointer-events-none" />
-                    <IsoMapPinIcon className="relative w-10 h-10 xl:w-12 xl:h-12 drop-shadow-[0_0_16px_rgba(56,189,248,0.85)] group-hover:scale-110 transition-transform duration-300" />
+                    <span className="absolute inset-0 rounded-full bg-white/15 blur-lg scale-110 group-hover:bg-white/25 transition-all duration-300 pointer-events-none" />
+                    <IsoMapPinIcon className="relative w-10 h-10 xl:w-11 xl:h-11 drop-shadow-[0_4px_12px_rgba(2,6,23,0.75)] group-hover:scale-105 transition-transform duration-300" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs xl:text-sm font-extrabold text-white tracking-tight [text-shadow:_0_2px_10px_rgba(2,6,23,0.98),_0_1px_3px_rgba(2,6,23,1)] drop-shadow-[0_0_10px_rgba(56,189,248,0.55)] truncate">
+                    <p className="text-xs xl:text-sm font-bold text-white tracking-tight [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)] truncate">
                       Pan India
                     </p>
-                    <p className="text-[11px] xl:text-xs font-semibold text-sky-100 [text-shadow:_0_2px_8px_rgba(2,6,23,0.98),_0_1px_2px_rgba(2,6,23,1)] truncate">
+                    <p className="text-[11px] xl:text-xs font-medium text-slate-300 [text-shadow:_0_1px_6px_rgba(2,6,23,0.95)] truncate">
                       Beyond borders
                     </p>
                   </div>
