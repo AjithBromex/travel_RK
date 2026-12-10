@@ -194,13 +194,13 @@ function LoginForm() {
                 Connections
               </span>
             </h2>
-            <div className="flex items-center justify-center gap-2.5 pt-1.5">
-              <span className="w-5 h-px bg-white/45" />
+            <div className="flex items-center justify-center gap-3 pt-1.5">
+              <span className="w-7 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-sky-300/75 to-white/85" />
               <p className="text-[10px] sm:text-[11px] font-bold tracking-[0.24em] text-slate-200 uppercase [text-shadow:_0_2px_8px_rgba(2,6,23,0.95)]">
-                COMFORT <span className="text-white/40 mx-1">|</span> SAFETY{" "}
-                <span className="text-white/40 mx-1">|</span> RELIABILITY
+                COMFORT <span className="text-sky-300/75 italic font-black mx-1.5">/</span> SAFETY{" "}
+                <span className="text-sky-300/75 italic font-black mx-1.5">/</span> RELIABILITY
               </p>
-              <span className="w-5 h-px bg-white/45" />
+              <span className="w-7 h-[1.5px] rounded-full bg-gradient-to-l from-transparent via-sky-300/75 to-white/85" />
             </div>
           </div>
         </div>
@@ -243,7 +243,16 @@ function LoginForm() {
                 className="pointer-events-none absolute -inset-x-8 -inset-y-4 rounded-full bg-slate-950/55 blur-3xl"
               />
 
-              <div className="relative pl-5 xl:pl-6 border-l-2 border-white/35 space-y-4 xl:space-y-5">
+              <div className="relative pl-7 xl:pl-8 space-y-4 xl:space-y-5">
+                {/* Italic-Matched Dual-Rail Gradient Accent */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1 top-1.5 bottom-1.5 flex items-stretch gap-1 -skew-x-[11deg]"
+                >
+                  <span className="w-[3px] rounded-full bg-gradient-to-b from-white/95 via-sky-300/90 to-blue-400/15" />
+                  <span className="w-px my-2 rounded-full bg-gradient-to-b from-transparent via-white/35 to-transparent" />
+                </div>
+
                 <div className="space-y-0.5 xl:space-y-1">
                   <h2 className="lg:text-[54px] xl:text-[66px] 2xl:text-[78px] font-black italic text-white tracking-[-0.025em] [text-shadow:_0_6px_26px_rgba(2,6,23,0.88),_0_2px_6px_rgba(2,6,23,0.95)] leading-[0.98]">
                     Safe Journeys
@@ -256,12 +265,18 @@ function LoginForm() {
                   </h2>
                 </div>
 
-                {/* Minimalist Architectural Tagline Divider */}
+                {/* Tapered Gradient Route-Line Tagline Divider */}
                 <div className="flex items-center gap-3.5 pt-1">
-                  <span className="w-8 xl:w-12 h-px bg-white/45 shrink-0" />
+                  <div
+                    aria-hidden="true"
+                    className="flex items-center gap-1.5 shrink-0 -skew-x-[18deg]"
+                  >
+                    <span className="w-1.5 h-1.5 bg-white/90 rounded-[1px]" />
+                    <span className="w-10 xl:w-14 h-[2px] rounded-full bg-gradient-to-r from-white/85 via-sky-300/90 to-transparent" />
+                  </div>
                   <p className="text-xs xl:text-sm font-bold tracking-[0.26em] text-slate-200 uppercase [text-shadow:_0_2px_10px_rgba(2,6,23,0.95)]">
-                    COMFORT <span className="text-white/40 mx-1.5">|</span> SAFETY{" "}
-                    <span className="text-white/40 mx-1.5">|</span> RELIABILITY
+                    COMFORT <span className="text-sky-300/75 italic font-black mx-2">/</span> SAFETY{" "}
+                    <span className="text-sky-300/75 italic font-black mx-2">/</span> RELIABILITY
                   </p>
                 </div>
               </div>
