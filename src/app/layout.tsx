@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-[100dvh] overflow-x-hidden max-w-full bg-page text-text-primary antialiased selection:bg-primary/10 selection:text-primary font-sans">
+      <body className="min-h-[100dvh] overflow-x-clip max-w-full bg-page text-text-primary antialiased selection:bg-primary/10 selection:text-primary font-sans">
         <AuthProvider>
           <DisableNumberScroll />
           {children}
